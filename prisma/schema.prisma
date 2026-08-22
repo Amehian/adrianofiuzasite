@@ -26,7 +26,11 @@ model AdminUser {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
+  firstName    String   @default("")
+  lastName     String   @default("")
   role         String   @default("master") // master, editor, viewer
+  lastIp       String   @default("")
+  lastLoginAt  DateTime?
   createdAt    DateTime @default(now())
 }
 
@@ -203,6 +207,18 @@ model Partner {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model EditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  username  String   @default("")
+  action    String   // create, update, delete
+  resource  String   // proposals, videos, news, etc.
+  resourceId String  @default("")
+  details   String   @default("") // JSON with change details
+  ip        String   @default("")
+  createdAt DateTime @default(now())
 }
 
 model Proposal {

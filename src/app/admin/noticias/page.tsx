@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -11,9 +12,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
-import { Plus, Trash2, Edit, Loader2, Search } from 'lucide-react';
+import { Plus, Trash2, Edit, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminSearchBar } from '@/components/admin/AdminSearchBar';
+import { AdminCard } from '@/components/admin/AdminCard';
 
 interface NewsItem {
   id: string;
@@ -22,7 +28,7 @@ interface NewsItem {
   imageUrl: string;
   date: string;
   order: number;
-  active: boolean;
+  isActive: boolean;
 }
 
 const emptyItem: Omit<NewsItem, 'id'> = {
@@ -31,14 +37,17 @@ const emptyItem: Omit<NewsItem, 'id'> = {
   imageUrl: '',
   date: '',
   order: 0,
-  active: true,
+  isActive: true,
 };
 
 export default function NoticiasPage() {
+  const { cls } = useAdminTheme();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<NewsItem | null>(null);
   const [form, setForm] = useState<Omit<NewsItem, 'id'>>(emptyItem);
   const [saving, setSaving] = useState(false);
@@ -75,9 +84,14 @@ export default function NoticiasPage() {
       imageUrl: item.imageUrl,
       date: item.date,
       order: item.order,
-      active: item.active,
+      isActive: item.isActive,
     });
     setDialogOpen(true);
+  }
+
+  function confirmDelete(id: string) {
+    setDeletingId(id);
+    setDeleteDialogOpen(true);
   }
 
   async function handleSave() {
@@ -106,11 +120,11 @@ export default function NoticiasPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Remover esta notícia?')) return;
-    setDeleting(id);
+  async function handleDelete() {
+    if (!deletingId) return;
+    setDeleting(deletingId);
     try {
-      const res = await fetch(`/api/admin/news?id=${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/news?id=${deletingId}`, { method: 'DELETE' });
       if (res.ok) {
         toast.success('Notícia removida!');
         load();
@@ -121,6 +135,8 @@ export default function NoticiasPage() {
       toast.error('Erro de conexão');
     } finally {
       setDeleting(null);
+      setDeleteDialogOpen(false);
+      setDeletingId(null);
     }
   }
 
@@ -129,7 +145,7 @@ export default function NoticiasPage() {
       const res = await fetch(`/api/admin/news?id=${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...item, active: !item.active }),
+        body: JSON.stringify({ ...item, isActive: !item.isActive }),
       });
       if (res.ok) {
         load();
@@ -155,43 +171,35 @@ export default function NoticiasPage() {
 
   return (
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
-            NOTÍCIAS
-          </h2>
-          <p className="text-gray-400 text-sm">Gerencie as notícias da campanha</p>
-        </div>
-        <Button
-          size="sm"
-          onClick={openNew}
-          className="bg-[#ff8608] hover:bg-[#e67600] text-white"
-        >
-          <Plus className="w-4 h-4 mr-1" /> Nova Notícia
-        </Button>
-      </div>
+      <AdminPageHeader
+        emoji="📰"
+        title="NOTÍCIAS"
+        subtitle="Gerencie as notícias da campanha"
+        action={
+          <Button
+            size="sm"
+            onClick={openNew}
+            className="bg-[#ff8608] hover:bg-[#e67600] text-white"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Nova Notícia
+          </Button>
+        }
+      />
 
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por título..."
-          className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-        />
-      </div>
+      <AdminSearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar por título..."
+      />
 
       {/* List */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum item ainda</p>
+        <p className={`text-center ${cls.emptyText} py-12`}>Nenhum item ainda</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden"
-            >
+            <AdminCard key={item.id} className={!item.isActive ? 'opacity-50' : ''}>
               {item.imageUrl && (
                 <img
                   src={item.imageUrl}
@@ -205,21 +213,21 @@ export default function NoticiasPage() {
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-white truncate">
+                    <h3 className={`text-sm font-semibold ${cls.text} truncate`}>
                       {item.title || 'Sem título'}
                     </h3>
                     {item.date && (
                       <p className="text-xs text-[#ff8608] mt-0.5">{item.date}</p>
                     )}
                     {item.content && (
-                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                      <p className={`text-xs ${cls.textMuted} mt-1 line-clamp-2`}>
                         {item.content}
                       </p>
                     )}
-                    <p className="text-xs text-gray-600 mt-1">Ordem: {item.order}</p>
+                    <p className={`text-xs ${cls.textSecondary} mt-1`}>Ordem: {item.order}</p>
                   </div>
                   <Switch
-                    checked={item.active}
+                    checked={item.isActive}
                     onCheckedChange={() => toggleActive(item)}
                   />
                 </div>
@@ -227,7 +235,7 @@ export default function NoticiasPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
+                    className={`h-8 w-8 ${cls.textMuted} hover:${cls.text} ${cls.hover}`}
                     onClick={() => openEdit(item)}
                   >
                     <Edit className="w-4 h-4" />
@@ -236,7 +244,7 @@ export default function NoticiasPage() {
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => confirmDelete(item.id)}
                     disabled={deleting === item.id}
                   >
                     {deleting === item.id ? (
@@ -247,82 +255,85 @@ export default function NoticiasPage() {
                   </Button>
                 </div>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}
 
-      {/* Dialog */}
+      {/* Edit/Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-lg`}>
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className={cls.text}>
               {editingItem ? 'Editar Notícia' : 'Nova Notícia'}
             </DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              {editingItem ? 'Altere os dados da notícia abaixo.' : 'Preencha os dados da nova notícia.'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Título</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>Título</Label>
               <Input
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Título da notícia"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Conteúdo</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>Conteúdo</Label>
               <Textarea
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                 rows={5}
                 placeholder="Conteúdo da notícia..."
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">URL da Imagem</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>URL da Imagem</Label>
               <Input
                 value={form.imageUrl}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                 placeholder="https://exemplo.com/imagem.jpg"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-300">Data</label>
+                <Label className={`text-sm font-medium ${cls.label}`}>Data</Label>
                 <Input
                   type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className={cls.input}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-300">Ordem</label>
+                <Label className={`text-sm font-medium ${cls.label}`}>Ordem</Label>
                 <Input
                   type="number"
                   value={form.order}
                   onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
                   placeholder="0"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className={cls.input}
                 />
               </div>
             </div>
             <div className="flex items-center gap-3">
               <Switch
-                checked={form.active}
-                onCheckedChange={(checked) => setForm({ ...form, active: checked })}
+                checked={form.isActive}
+                onCheckedChange={(checked) => setForm({ ...form, isActive: checked })}
               />
-              <label className="text-sm text-gray-300">Ativo</label>
+              <Label className={`text-sm ${cls.label}`}>Ativo</Label>
             </div>
           </div>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className={cls.btnOutline}
             >
               Cancelar
             </Button>
@@ -333,6 +344,36 @@ export default function NoticiasPage() {
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {editingItem ? 'Atualizar' : 'Criar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-sm`}>
+          <DialogHeader>
+            <DialogTitle className={cls.text}>Confirmar exclusão</DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              Tem certeza que deseja remover esta notícia? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              className={cls.btnOutline}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={!!deleting}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              Remover
             </Button>
           </DialogFooter>
         </DialogContent>

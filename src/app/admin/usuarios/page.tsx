@@ -11,43 +11,78 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
-import { Plus, Trash2, Edit, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Edit, Loader2, Eye, Shield, Clock, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
 
 interface UserItem {
   id: string;
   username: string;
+  firstName: string;
+  lastName: string;
   role: 'master' | 'editor' | 'viewer';
+  lastIp: string;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+interface EditLogItem {
+  id: string;
+  username: string;
+  action: string;
+  resource: string;
+  resourceId: string;
+  details: string;
+  ip: string;
   createdAt: string;
 }
 
 const roleColors: Record<string, string> = {
-  master: 'bg-[#ff8608]/15 text-[#ff8608] border-[#ff8608]/20',
-  editor: 'bg-blue-500/15 text-blue-400 border-blue-500/20',
-  viewer: 'bg-gray-500/15 text-gray-400 border-gray-500/20',
+  master: 'bg-red-500/15 text-red-400 border-red-500/20',
+  editor: 'bg-[#ff8608]/15 text-[#ff8608] border-[#ff8608]/20',
+  viewer: 'bg-blue-500/15 text-blue-400 border-blue-500/20',
 };
 
 const roleLabels: Record<string, string> = {
-  master: 'Master',
-  editor: 'Editor',
-  viewer: 'Visualizador',
+  master: '👑 Master',
+  editor: '✏️ Editor',
+  viewer: '👁️ Visualizador',
+};
+
+const roleEmojis: Record<string, string> = {
+  master: '👑',
+  editor: '✏️',
+  viewer: '👁️',
+};
+
+const actionLabels: Record<string, string> = {
+  create: '✅ Criou',
+  update: '🔄 Editou',
+  delete: '🗑️ Excluiu',
 };
 
 const emptyForm = {
   username: '',
   password: '',
   role: 'editor' as 'master' | 'editor' | 'viewer',
+  firstName: '',
+  lastName: '',
 };
 
 export default function UsuariosPage() {
+  const { cls } = useAdminTheme();
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUsername, setCurrentUsername] = useState('');
   const [currentRole, setCurrentRole] = useState('');
   const [isMaster, setIsMaster] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [logsDialogOpen, setLogsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<UserItem | null>(null);
+  const [logsUser, setLogsUser] = useState<UserItem | null>(null);
+  const [editLogs, setEditLogs] = useState<EditLogItem[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -59,9 +94,7 @@ export default function UsuariosPage() {
         const data = await res.json();
         setCurrentUsername(data.username || '');
       }
-    } catch {
-      // ignore
-    }
+    } catch { /* ignore */ }
   }, []);
 
   const load = useCallback(async () => {
@@ -70,7 +103,6 @@ export default function UsuariosPage() {
       const res = await fetch('/api/admin/users');
       const data = await res.json();
       setUsers(data.users || []);
-      // Determine if current user is master
       const me = (data.users || []).find((u: UserItem) => u.username === currentUsername);
       if (me) {
         setCurrentRole(me.role);
@@ -83,13 +115,18 @@ export default function UsuariosPage() {
     }
   }, [currentUsername]);
 
-  useEffect(() => {
-    loadCurrentUser();
-  }, [loadCurrentUser]);
+  useEffect(() => { loadCurrentUser(); }, [loadCurrentUser]);
+  useEffect(() => { if (currentUsername) load(); }, [currentUsername, load]);
 
-  useEffect(() => {
-    if (currentUsername) load();
-  }, [currentUsername, load]);
+  async function loadLogs(userId: string) {
+    try {
+      const res = await fetch(`/api/admin/edit-log?userId=${userId}&limit=50`);
+      const data = await res.json();
+      setEditLogs(data.logs || []);
+    } catch {
+      toast.error('Erro ao carregar logs');
+    }
+  }
 
   function openNew() {
     setEditingItem(null);
@@ -103,8 +140,23 @@ export default function UsuariosPage() {
       username: item.username,
       password: '',
       role: item.role,
+      firstName: item.firstName || '',
+      lastName: item.lastName || '',
     });
     setDialogOpen(true);
+  }
+
+  async function openLogs(item: UserItem) {
+    setLogsUser(item);
+    setLogsDialogOpen(true);
+    await loadLogs(item.id);
+  }
+
+  function maskIp(ip: string) {
+    if (!ip) return '—';
+    const parts = ip.split('.');
+    if (parts.length === 4) return `${parts[0]}.***.***.${parts[3]}`;
+    return ip;
   }
 
   async function handleSave() {
@@ -112,7 +164,7 @@ export default function UsuariosPage() {
     try {
       const method = editingItem ? 'PUT' : 'POST';
       const body = editingItem
-        ? { id: editingItem.id, username: form.username, role: form.role, ...(form.password ? { password: form.password } : {}) }
+        ? { id: editingItem.id, username: form.username, role: form.role, firstName: form.firstName, lastName: form.lastName, ...(form.password ? { password: form.password } : {}) }
         : form;
       const res = await fetch('/api/admin/users', {
         method,
@@ -120,7 +172,7 @@ export default function UsuariosPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        toast.success(editingItem ? 'Usuário atualizado!' : 'Usuário criado!');
+        toast.success(editingItem ? '✅ Usuário atualizado!' : '✅ Usuário criado!');
         setDialogOpen(false);
         load();
       } else {
@@ -144,7 +196,7 @@ export default function UsuariosPage() {
         body: JSON.stringify({ id }),
       });
       if (res.ok) {
-        toast.success('Usuário removido!');
+        toast.success('🗑️ Usuário removido!');
         load();
       } else {
         const data = await res.json();
@@ -165,159 +217,172 @@ export default function UsuariosPage() {
     );
   }
 
+  const fullName = (u: UserItem) => [u.firstName, u.lastName].filter(Boolean).join(' ') || '—';
+
   return (
-    <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
-            USUÁRIOS
-          </h2>
-          <p className="text-gray-400 text-sm">Gerencie os usuários do painel admin</p>
+          <h2 className={`text-2xl font-bold ${cls.headerTitle}`}>🔐 USUÁRIOS</h2>
+          <p className={`${cls.headerSub} text-sm`}>Gerencie os colaboradores do painel</p>
           {currentRole && (
             <div className="mt-2">
               <Badge variant="secondary" className={roleColors[currentRole] || ''}>
-                Seu papel: {roleLabels[currentRole] || currentRole}
+                {roleLabels[currentRole] || currentRole}
               </Badge>
             </div>
           )}
         </div>
         {isMaster && (
           <Button size="sm" onClick={openNew} className="bg-[#ff8608] hover:bg-[#e67600] text-white">
-            <Plus className="w-4 h-4 mr-1" /> Novo Usuário
+            <Plus className="w-4 h-4 mr-1" /> 👤 Novo Usuário
           </Button>
         )}
       </div>
 
-      {/* Table */}
       {users.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum item ainda</p>
+        <p className={`text-center ${cls.emptyText} py-12`}>🚫 Nenhum usuário cadastrado</p>
       ) : (
-        <div className="rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-800">
-                  <th className="text-left p-3 font-medium text-gray-400">Usuário</th>
-                  <th className="text-left p-3 font-medium text-gray-400">Papel</th>
-                  <th className="text-left p-3 font-medium text-gray-400">Criado em</th>
-                  {isMaster && <th className="text-right p-3 font-medium text-gray-400">Ações</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b border-gray-800/50 last:border-0 hover:bg-white/5 transition-colors"
-                  >
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-white">{user.username}</span>
+        <div className="space-y-3">
+          {users.map((user) => (
+            <div key={user.id} className={`rounded-xl ${cls.card} border ${cls.cardBorder} overflow-hidden`}>
+              <div className="p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-[#ff8608]/10 flex items-center justify-center flex-shrink-0 text-lg">
+                      {roleEmojis[user.role] || '👤'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`font-semibold ${cls.text}`}>{user.username}</span>
                         {user.username === currentUsername && (
-                          <span className="text-[10px] text-gray-500 bg-white/5 px-1.5 py-0.5 rounded">você</span>
+                          <span className={`text-[10px] ${cls.textMuted} ${cls.hover} px-1.5 py-0.5 rounded`}>você</span>
                         )}
+                        <Badge variant="secondary" className={`text-[10px] ${roleColors[user.role] || ''}`}>
+                          {roleLabels[user.role] || user.role}
+                        </Badge>
                       </div>
-                    </td>
-                    <td className="p-3">
-                      <Badge variant="secondary" className={`text-xs ${roleColors[user.role] || ''}`}>
-                        {roleLabels[user.role] || user.role}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-gray-500">
-                      {new Date(user.createdAt).toLocaleDateString('pt-BR')}
-                    </td>
+                      <div className={`text-xs ${cls.textMuted} mt-0.5 space-x-3`}>
+                        <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" /> IP: {maskIp(user.lastIp)}</span>
+                        <span className="inline-flex items-center gap-1"><Shield className="w-3 h-3" /> Login: {user.username}</span>
+                        <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {new Date(user.createdAt).toLocaleDateString('pt-BR')}</span>
+                      </div>
+                      {fullName(user) !== '—' && (
+                        <p className={`text-xs ${cls.textSecondary} mt-0.5`}>🏷️ Nome: {fullName(user)}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button variant="ghost" size="sm" className={`h-8 text-xs ${cls.textSecondary} ${cls.hover}`} onClick={() => openLogs(user)}>
+                      <Eye className="w-3.5 h-3.5 mr-1" /> 📋 Logs
+                    </Button>
                     {isMaster && (
-                      <td className="p-3">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
-                            onClick={() => openEdit(user)}
-                          >
-                            <Edit className="w-4 h-4" />
+                      <>
+                        <Button variant="ghost" size="icon" className={`h-8 w-8 ${cls.textSecondary} ${cls.hover}`} onClick={() => openEdit(user)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        {user.username !== currentUsername && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10" onClick={() => handleDelete(user.id)} disabled={deleting === user.id}>
+                            {deleting === user.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           </Button>
-                          {user.username !== currentUsername && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                              onClick={() => handleDelete(user.id)}
-                              disabled={deleting === user.id}
-                            >
-                              {deleting === user.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                            </Button>
-                          )}
-                        </div>
-                      </td>
+                        )}
+                      </>
                     )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Dialog */}
+      {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className={`${cls.dialogBg} border ${cls.dialogBorder} text-white max-w-lg`}>
           <DialogHeader>
-            <DialogTitle className="text-white">
-              {editingItem ? 'Editar Usuário' : 'Novo Usuário'}
+            <DialogTitle className={cls.text}>
+              {editingItem ? '✏️ Editar Usuário' : '👤 Novo Usuário'}
             </DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              {editingItem ? 'Altere os dados do colaborador.' : 'Preencha os dados do novo colaborador.'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">Username</Label>
-              <Input
-                value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-                placeholder="nome_de_usuario"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className={`text-sm font-medium ${cls.label}`}>🏷️ Nome</Label>
+                <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="Nome" className={cls.input} />
+              </div>
+              <div className="space-y-1">
+                <Label className={`text-sm font-medium ${cls.label}`}>🏷️ Sobrenome</Label>
+                <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} placeholder="Sobrenome" className={cls.input} />
+              </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">
-                Senha{editingItem ? ' (deixe em branco para manter a atual)' : ''}
-              </Label>
-              <Input
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder={editingItem ? '••••••••' : 'Senha segura'}
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
+              <Label className={`text-sm font-medium ${cls.label}`}>🔑 Username</Label>
+              <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="nome_de_usuario" className={cls.input} />
             </div>
             <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">Papel</Label>
-              <select
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value as UserItem['role'] })}
-                className="w-full border border-gray-700 rounded-md px-3 py-2 text-sm bg-[#111] text-white focus:border-[#ff8608] focus:outline-none"
-              >
-                <option value="master" className="bg-[#111]">Master</option>
-                <option value="editor" className="bg-[#111]">Editor</option>
-                <option value="viewer" className="bg-[#111]">Visualizador</option>
+              <Label className={`text-sm font-medium ${cls.label}`}>🔒 Senha{editingItem ? ' (vazio = manter)' : ''}</Label>
+              <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={editingItem ? '••••••••' : 'Senha segura'} className={cls.input} />
+            </div>
+            <div className="space-y-1">
+              <Label className={`text-sm font-medium ${cls.label}`}>🎭 Papel</Label>
+              <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as UserItem['role'] })} className={`w-full border rounded-md px-3 py-2 text-sm ${cls.input}`} style={{borderColor: undefined}}>
+                <option value="master">👑 Master</option>
+                <option value="editor">✏️ Editor</option>
+                <option value="viewer">👁️ Visualizador</option>
               </select>
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="bg-[#ff8608] hover:bg-[#e67600] text-white"
-            >
+            <Button variant="outline" onClick={() => setDialogOpen(false)} className={cls.btnOutline}>❌ Cancelar</Button>
+            <Button onClick={handleSave} disabled={saving} className="bg-[#ff8608] hover:bg-[#e67600] text-white">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              {editingItem ? 'Atualizar' : 'Criar'}
+              {editingItem ? '💾 Atualizar' : '✨ Criar'}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Logs Dialog */}
+      <Dialog open={logsDialogOpen} onOpenChange={setLogsDialogOpen}>
+        <DialogContent className={`${cls.dialogBg} border ${cls.dialogBorder} text-white max-w-2xl max-h-[80vh] overflow-y-auto`}>
+          <DialogHeader>
+            <DialogTitle className={cls.text}>📋 Histórico de Edições</DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              Atividades de {logsUser ? `@${logsUser.username}` : 'usuário'} no painel
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            {editLogs.length === 0 ? (
+              <p className={`text-center ${cls.emptyText} py-8`}>📭 Nenhuma atividade registrada</p>
+            ) : (
+              editLogs.map((log) => {
+                let details = '';
+                try { details = log.details ? JSON.stringify(JSON.parse(log.details), null, 2) : ''; } catch { details = log.details; }
+                return (
+                  <div key={log.id} className={`rounded-lg p-3 ${cls.hover} border ${cls.border}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`text-xs font-medium ${cls.badge} px-1.5 py-0.5 rounded`}>
+                          {actionLabels[log.action] || log.action}
+                        </span>
+                        <span className={`text-xs ${cls.textSecondary}`}>{log.resource}</span>
+                      </div>
+                      <span className={`text-[10px] ${cls.textMuted} shrink-0 flex items-center gap-1`}>
+                        <MapPin className="w-3 h-3" /> {maskIp(log.ip)}
+                      </span>
+                    </div>
+                    {details && details !== '{}' && details !== '""' && (
+                      <pre className={`text-[10px] ${cls.textMuted} mt-2 p-2 rounded ${cls.card} border ${cls.border} overflow-x-auto whitespace-pre-wrap`}>{details}</pre>
+                    )}
+                    <p className={`text-[10px] ${cls.textMuted} mt-1`}>🕐 {new Date(log.createdAt).toLocaleString('pt-BR')}</p>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

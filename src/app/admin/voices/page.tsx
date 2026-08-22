@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Plus, Trash2, Edit, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
 
 interface VoiceItem {
   id: string;
@@ -36,6 +37,7 @@ const emptyItem: Omit<VoiceItem, 'id'> = {
 
 export default function VoicesPage() {
   const [items, setItems] = useState<VoiceItem[]>([]);
+  const { cls } = useAdminTheme();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -159,10 +161,10 @@ export default function VoicesPage() {
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
+          <h2 className="text-2xl font-bold {cls.headerTitle} font-[family-name:var(--font-anton)] tracking-wide">
             VOZES QUE APOIAM
           </h2>
-          <p className="text-gray-400 text-sm">Gerencie os depoimentos de apoiadores</p>
+          <p className="{cls.headerSub} text-sm">Gerencie os depoimentos de apoiadores</p>
         </div>
         <Button
           size="sm"
@@ -175,24 +177,24 @@ export default function VoicesPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 {cls.textMuted}" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar por nome ou cargo..."
-          className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+          className="pl-9 {cls.input}"
         />
       </div>
 
       {/* Cards */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum item ainda</p>
+        <p className="text-center {cls.emptyText} py-12">Nenhum item ainda</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden"
+              className="rounded-xl {cls.card} border {cls.cardBorder} overflow-hidden"
             >
               <div className="p-4">
                 <div className="flex items-start gap-3">
@@ -215,13 +217,13 @@ export default function VoicesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-white truncate">
+                        <h3 className="text-sm font-semibold {cls.text} truncate">
                           {item.name || 'Sem nome'}
                         </h3>
                         {item.role && (
                           <p className="text-xs text-[#ff8608]">{item.role}</p>
                         )}
-                        <p className="text-xs text-gray-600 mt-0.5">Ordem: {item.order}</p>
+                        <p className="text-xs {cls.textMuted} mt-0.5">Ordem: {item.order}</p>
                       </div>
                       <Switch
                         checked={item.active}
@@ -266,7 +268,7 @@ export default function VoicesPage() {
 
       {/* Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className="{cls.dialogBg} border {cls.dialogBorder} text-white max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-white">
               {editingItem ? 'Editar Voz' : 'Nova Voz'}
@@ -275,51 +277,51 @@ export default function VoicesPage() {
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-300">Nome</label>
+                <label className="text-sm font-medium {cls.label}">Nome</label>
                 <Input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Nome completo"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className="{cls.input}"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-300">Cargo / Função</label>
+                <label className="text-sm font-medium {cls.label}">Cargo / Função</label>
                 <Input
                   value={form.role}
                   onChange={(e) => setForm({ ...form, role: e.target.value })}
                   placeholder="Ex: Educadora, Ativista..."
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className="{cls.input}"
                 />
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Depoimento</label>
+              <label className="text-sm font-medium {cls.label}">Depoimento</label>
               <Textarea
                 value={form.quote}
                 onChange={(e) => setForm({ ...form, quote: e.target.value })}
                 rows={4}
                 placeholder="O depoimento da pessoa..."
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">URL da Foto</label>
+              <label className="text-sm font-medium {cls.label}">URL da Foto</label>
               <Input
                 value={form.photoUrl}
                 onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
                 placeholder="https://exemplo.com/foto.jpg"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Ordem</label>
+              <label className="text-sm font-medium {cls.label}">Ordem</label>
               <Input
                 type="number"
                 value={form.order}
                 onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
                 placeholder="0"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
             <div className="flex items-center gap-3">
@@ -334,7 +336,7 @@ export default function VoicesPage() {
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className="{cls.btnOutline}"
             >
               Cancelar
             </Button>

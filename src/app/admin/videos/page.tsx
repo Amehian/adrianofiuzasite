@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
@@ -10,9 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
-import { Plus, Trash2, Edit, Loader2, Search } from 'lucide-react';
+import { Plus, Trash2, Edit, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminSearchBar } from '@/components/admin/AdminSearchBar';
+import { AdminCard } from '@/components/admin/AdminCard';
 
 interface VideoItem {
   id: string;
@@ -20,7 +26,7 @@ interface VideoItem {
   url: string;
   thumbnailUrl: string;
   order: number;
-  active: boolean;
+  isActive: boolean;
 }
 
 const emptyItem: Omit<VideoItem, 'id'> = {
@@ -28,14 +34,17 @@ const emptyItem: Omit<VideoItem, 'id'> = {
   url: '',
   thumbnailUrl: '',
   order: 0,
-  active: true,
+  isActive: true,
 };
 
 export default function VideosPage() {
+  const { cls } = useAdminTheme();
   const [items, setItems] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<VideoItem | null>(null);
   const [form, setForm] = useState<Omit<VideoItem, 'id'>>(emptyItem);
   const [saving, setSaving] = useState(false);
@@ -71,9 +80,14 @@ export default function VideosPage() {
       url: item.url,
       thumbnailUrl: item.thumbnailUrl,
       order: item.order,
-      active: item.active,
+      isActive: item.isActive,
     });
     setDialogOpen(true);
+  }
+
+  function confirmDelete(id: string) {
+    setDeletingId(id);
+    setDeleteDialogOpen(true);
   }
 
   async function handleSave() {
@@ -102,11 +116,11 @@ export default function VideosPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Remover este vídeo?')) return;
-    setDeleting(id);
+  async function handleDelete() {
+    if (!deletingId) return;
+    setDeleting(deletingId);
     try {
-      const res = await fetch(`/api/admin/videos?id=${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/videos?id=${deletingId}`, { method: 'DELETE' });
       if (res.ok) {
         toast.success('Vídeo removido!');
         load();
@@ -117,6 +131,8 @@ export default function VideosPage() {
       toast.error('Erro de conexão');
     } finally {
       setDeleting(null);
+      setDeleteDialogOpen(false);
+      setDeletingId(null);
     }
   }
 
@@ -125,7 +141,7 @@ export default function VideosPage() {
       const res = await fetch(`/api/admin/videos?id=${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...item, active: !item.active }),
+        body: JSON.stringify({ ...item, isActive: !item.isActive }),
       });
       if (res.ok) {
         load();
@@ -151,43 +167,35 @@ export default function VideosPage() {
 
   return (
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
-            VÍDEOS
-          </h2>
-          <p className="text-gray-400 text-sm">Gerencie os vídeos da campanha</p>
-        </div>
-        <Button
-          size="sm"
-          onClick={openNew}
-          className="bg-[#ff8608] hover:bg-[#e67600] text-white"
-        >
-          <Plus className="w-4 h-4 mr-1" /> Novo Vídeo
-        </Button>
-      </div>
+      <AdminPageHeader
+        emoji="🎬"
+        title="VÍDEOS"
+        subtitle="Gerencie os vídeos da campanha"
+        action={
+          <Button
+            size="sm"
+            onClick={openNew}
+            className="bg-[#ff8608] hover:bg-[#e67600] text-white"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Novo Vídeo
+          </Button>
+        }
+      />
 
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por título..."
-          className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-        />
-      </div>
+      <AdminSearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar por título..."
+      />
 
       {/* List */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum item ainda</p>
+        <p className={`text-center ${cls.emptyText} py-12`}>Nenhum item ainda</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden"
-            >
+            <AdminCard key={item.id} className={!item.isActive ? 'opacity-50' : ''}>
               <div className="p-4">
                 {item.thumbnailUrl && (
                   <img
@@ -201,19 +209,19 @@ export default function VideosPage() {
                 )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-white truncate">{item.title || 'Sem título'}</h3>
-                    <p className="text-xs text-gray-500 mt-0.5 truncate">{item.url}</p>
-                    <p className="text-xs text-gray-600 mt-0.5">Ordem: {item.order}</p>
+                    <h3 className={`text-sm font-semibold ${cls.text} truncate`}>{item.title || 'Sem título'}</h3>
+                    <p className={`text-xs ${cls.textMuted} mt-0.5 truncate`}>{item.url}</p>
+                    <p className={`text-xs ${cls.textSecondary} mt-0.5`}>Ordem: {item.order}</p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <Switch
-                      checked={item.active}
+                      checked={item.isActive}
                       onCheckedChange={() => toggleActive(item)}
                     />
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
+                      className={`h-8 w-8 ${cls.textMuted} hover:${cls.text} ${cls.hover}`}
                       onClick={() => openEdit(item)}
                     >
                       <Edit className="w-4 h-4" />
@@ -222,7 +230,7 @@ export default function VideosPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => confirmDelete(item.id)}
                       disabled={deleting === item.id}
                     >
                       {deleting === item.id ? (
@@ -234,70 +242,73 @@ export default function VideosPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}
 
-      {/* Dialog */}
+      {/* Edit/Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-lg`}>
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className={cls.text}>
               {editingItem ? 'Editar Vídeo' : 'Novo Vídeo'}
             </DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              {editingItem ? 'Altere os dados do vídeo abaixo.' : 'Preencha os dados do novo vídeo.'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Título</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>Título</Label>
               <Input
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Título do vídeo"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">URL do Vídeo</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>URL do Vídeo</Label>
               <Input
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
                 placeholder="https://youtube.com/watch?v=..."
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">URL da Thumbnail</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>URL da Thumbnail</Label>
               <Input
                 value={form.thumbnailUrl}
                 onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
                 placeholder="https://exemplo.com/thumb.jpg"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-300">Ordem</label>
+              <Label className={`text-sm font-medium ${cls.label}`}>Ordem</Label>
               <Input
                 type="number"
                 value={form.order}
                 onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
                 placeholder="0"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
             <div className="flex items-center gap-3">
               <Switch
-                checked={form.active}
-                onCheckedChange={(checked) => setForm({ ...form, active: checked })}
+                checked={form.isActive}
+                onCheckedChange={(checked) => setForm({ ...form, isActive: checked })}
               />
-              <label className="text-sm text-gray-300">Ativo</label>
+              <Label className={`text-sm ${cls.label}`}>Ativo</Label>
             </div>
           </div>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className={cls.btnOutline}
             >
               Cancelar
             </Button>
@@ -308,6 +319,36 @@ export default function VideosPage() {
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {editingItem ? 'Atualizar' : 'Criar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-sm`}>
+          <DialogHeader>
+            <DialogTitle className={cls.text}>Confirmar exclusão</DialogTitle>
+            <DialogDescription className={cls.textMuted}>
+              Tem certeza que deseja remover este vídeo? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              className={cls.btnOutline}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={!!deleting}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              Remover
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -14,6 +14,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Plus, Trash2, Edit, Loader2, Search, ExternalLink, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
 
 interface SocialLink {
   id: string;
@@ -45,6 +46,7 @@ const platformDefaults: Record<string, { icon: string; label: string }> = {
 
 export default function LinksPage() {
   const [items, setItems] = useState<SocialLink[]>([]);
+  const { cls } = useAdminTheme();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -151,10 +153,10 @@ export default function LinksPage() {
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
+          <h2 className="text-2xl font-bold {cls.headerTitle} font-[family-name:var(--font-anton)] tracking-wide">
             LINKS SOCIAIS
           </h2>
-          <p className="text-gray-400 text-sm">Gerencie os links e redes sociais</p>
+          <p className="{cls.headerSub} text-sm">Gerencie os links e redes sociais</p>
         </div>
         <Button
           size="sm"
@@ -167,24 +169,24 @@ export default function LinksPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 {cls.textMuted}" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar por plataforma, rótulo ou URL..."
-          className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+          className="pl-9 {cls.input}"
         />
       </div>
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum link cadastrado</p>
+        <p className="text-center {cls.emptyText} py-12">Nenhum link cadastrado</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((item) => (
             <Card
               key={item.id}
-              className="rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden"
+              className="rounded-xl {cls.card} border {cls.cardBorder} overflow-hidden"
             >
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
@@ -192,12 +194,12 @@ export default function LinksPage() {
                     {item.icon || '🔗'}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-white truncate">
+                    <h3 className="text-sm font-semibold {cls.text} truncate">
                       {item.label || item.platform || 'Sem nome'}
                     </h3>
                     <p className="text-xs text-[#ff8608] mt-0.5">{item.platform}</p>
-                    <p className="text-xs text-gray-500 mt-1 truncate">{item.url}</p>
-                    <p className="text-xs text-gray-600 mt-1">Ordem: {item.order}</p>
+                    <p className="text-xs {cls.textMuted} mt-1 truncate">{item.url}</p>
+                    <p className="text-xs {cls.textMuted} mt-1">Ordem: {item.order}</p>
                   </div>
                 </div>
                 <div className="flex justify-end gap-1 mt-3">
@@ -242,7 +244,7 @@ export default function LinksPage() {
 
       {/* Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className="{cls.dialogBg} border {cls.dialogBorder} text-white max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-white">
               {editingItem ? 'Editar Link' : 'Novo Link'}
@@ -278,7 +280,7 @@ export default function LinksPage() {
                 value={form.platform}
                 onChange={(e) => setForm({ ...form, platform: e.target.value })}
                 placeholder="Nome da plataforma"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
             <div className="space-y-1">
@@ -287,7 +289,7 @@ export default function LinksPage() {
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
                 placeholder="https://exemplo.com/perfil"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -297,7 +299,7 @@ export default function LinksPage() {
                   value={form.icon}
                   onChange={(e) => setForm({ ...form, icon: e.target.value })}
                   placeholder="💬"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className="{cls.input}"
                 />
               </div>
               <div className="space-y-1">
@@ -307,7 +309,7 @@ export default function LinksPage() {
                   value={form.order}
                   onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
                   placeholder="0"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className="{cls.input}"
                 />
               </div>
             </div>
@@ -317,7 +319,7 @@ export default function LinksPage() {
                 value={form.label}
                 onChange={(e) => setForm({ ...form, label: e.target.value })}
                 placeholder="Texto exibido no link"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className="{cls.input}"
               />
             </div>
           </div>
@@ -325,7 +327,7 @@ export default function LinksPage() {
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className="{cls.btnOutline}"
             >
               Cancelar
             </Button>

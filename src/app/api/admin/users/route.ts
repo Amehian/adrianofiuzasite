@@ -24,6 +24,11 @@ function excludePassword(user: Record<string, unknown>) {
   return rest;
 }
 
+function getClientIp(request: NextRequest): string {
+  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+         request.headers.get('x-real-ip') || '';
+}
+
 export async function GET(request: NextRequest) {
   const auth = await withAuth(request);
   if (!auth.success) return auth;
@@ -56,7 +61,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { username, password, role } = body;
+    const { username, password, role, firstName, lastName } = body;
 
     if (!username || !password) {
       return NextResponse.json({ error: 'Username e password são obrigatórios.' }, { status: 400 });
@@ -67,13 +72,33 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Usuário já existe.' }, { status: 409 });
     }
 
+    const ip = getClientIp(request);
     const user = await db.adminUser.create({
       data: {
         username,
         passwordHash: hashPassword(password),
         role: role || 'editor',
+        firstName: firstName || '',
+        lastName: lastName || '',
+        lastIp: ip,
       },
     });
+
+    // Log the creation
+    const authUser = await authenticateRequest(request);
+ if (authUser) {
+      await db.editLog.create({
+        data: {
+          userId: authUser.userId,
+          username: authUser.username,
+          action: 'create',
+          resource: 'users',
+          resourceId: user.id,
+          details: JSON.stringify({ username, role: role || 'editor', firstName, lastName }),
+          ip,
+        },
+      });
+    }
 
     return NextResponse.json({ user: excludePassword(user as unknown as Record<string, unknown>) });
   } catch (error) {
@@ -88,21 +113,41 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { id, username, password, role } = body;
+    const { id, username, password, role, firstName, lastName } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID é obrigatório.' }, { status: 400 });
     }
 
+    const ip = getClientIp(request);
     const data: Record<string, unknown> = {};
     if (username !== undefined) data.username = username;
-    if (password !== undefined) data.passwordHash = hashPassword(password);
+    if (password !== undefined && password) data.passwordHash = hashPassword(password);
     if (role !== undefined) data.role = role;
+    if (firstName !== undefined) data.firstName = firstName;
+    if (lastName !== undefined) data.lastName = lastName;
+    data.lastIp = ip;
 
     const user = await db.adminUser.update({
       where: { id },
       data,
     });
+
+    // Log the update
+    const authUser = await authenticateRequest(request);
+    if (authUser) {
+      await db.editLog.create({
+        data: {
+          userId: authUser.userId,
+          username: authUser.username,
+          action: 'update',
+          resource: 'users',
+          resourceId: id,
+          details: JSON.stringify({ username, role, firstName, lastName }),
+          ip,
+        },
+      });
+    }
 
     return NextResponse.json({ user: excludePassword(user as unknown as Record<string, unknown>) });
   } catch (error) {
@@ -116,11 +161,28 @@ export async function DELETE(request: NextRequest) {
   if (!master.success) return master;
 
   try {
+    // Accept ID from query params or body
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-
+    let id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ error: 'ID é obrigatório.' }, { status: 400 });
+      try {
+        const body = await request.json();
+        id = body.id;
+      } catch { /* no body */ }
+    }
+    const authUser = await authenticateRequest(request);
+    if (authUser) {
+      await db.editLog.create({
+        data: {
+          userId: authUser.userId,
+          username: authUser.username,
+          action: 'delete',
+          resource: 'users',
+          resourceId: id,
+          details: '',
+          ip,
+        },
+      });
     }
 
     await db.adminUser.delete({ where: { id } });

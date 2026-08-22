@@ -6,15 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Plus, Trash2, Edit, Loader2, Search, ImageIcon, Video, Star } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Plus, Trash2, Edit, Loader2, ImageIcon, Video, Star } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminSearchBar } from '@/components/admin/AdminSearchBar';
+import { AdminCard } from '@/components/admin/AdminCard';
 
 interface GalleryItem {
   id: string;
@@ -40,15 +38,17 @@ const emptyForm = {
 };
 
 export default function GaleriaPage() {
+  const { cls } = useAdminTheme();
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<GalleryItem | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,9 +65,7 @@ export default function GaleriaPage() {
     }
   }, [search]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   function openNew() {
     setEditingItem(null);
@@ -115,25 +113,25 @@ export default function GaleriaPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Remover este item da galeria?')) return;
-    setDeleting(id);
+  function confirmDelete(id: string) {
+    setDeleteId(id);
+    setDeleteDialogOpen(true);
+  }
+
+  async function handleDelete() {
+    if (!deleteId) return;
     try {
-      const res = await fetch('/api/admin/gallery', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
+      const res = await fetch(`/api/admin/gallery?id=${deleteId}`, { method: 'DELETE' });
       if (res.ok) {
         toast.success('Item removido!');
+        setDeleteDialogOpen(false);
+        setDeleteId(null);
         load();
       } else {
         toast.error('Erro ao remover');
       }
     } catch {
       toast.error('Erro de conexão');
-    } finally {
-      setDeleting(null);
     }
   }
 
@@ -180,28 +178,20 @@ export default function GaleriaPage() {
 
   return (
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
-            GALERIA
-          </h2>
-          <p className="text-gray-400 text-sm">Gerencie fotos e vídeos da campanha</p>
-        </div>
-        <Button size="sm" onClick={openNew} className="bg-[#ff8608] hover:bg-[#e67600] text-white">
-          <Plus className="w-4 h-4 mr-1" /> Novo Item
-        </Button>
-      </div>
+      <AdminPageHeader
+        emoji="🖼️"
+        title="GALERIA"
+        subtitle="Gerencie fotos e vídeos da campanha"
+        action={
+          <Button onClick={openNew} className="bg-[#ff8608] hover:bg-[#e67600] text-white">
+            <Plus className="w-4 h-4 mr-2" />Novo Item
+          </Button>
+        }
+      />
 
-      {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por título ou legenda..."
-            className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-          />
+        <div className="flex-1">
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Buscar por título ou legenda..." />
         </div>
         <div className="flex gap-2">
           {['all', 'photo', 'video'].map((t) => (
@@ -213,7 +203,7 @@ export default function GaleriaPage() {
               className={
                 typeFilter === t
                   ? 'bg-[#ff8608]/15 border-[#ff8608]/30 text-[#ff8608]'
-                  : 'border-gray-700 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                  : cls.btnOutline
               }
             >
               {t === 'all' ? 'Todos' : t === 'photo' ? 'Fotos' : 'Vídeos'}
@@ -222,19 +212,15 @@ export default function GaleriaPage() {
         </div>
       </div>
 
-      {/* Grid */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">Nenhum item ainda</p>
+        <p className={`${cls.emptyText} text-center py-12`}>Nenhum item ainda</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((item) => (
-            <div
+            <AdminCard
               key={item.id}
-              className={`rounded-xl bg-[#111] border overflow-hidden transition-all ${
-                item.featured ? 'border-[#ff8608]/40 shadow-[0_0_15px_rgba(255,134,8,0.1)]' : 'border-[#ff8608]/10'
-              } ${!item.isActive ? 'opacity-50' : ''}`}
+              className={`${!item.isActive ? 'opacity-50' : ''} ${item.featured ? 'ring-1 ring-[#ff8608]/30' : ''}`}
             >
-              {/* Thumbnail */}
               <div className="relative aspect-video bg-[#0a0a0a] overflow-hidden">
                 {item.type === 'photo' && item.thumbnailUrl ? (
                   <img
@@ -253,13 +239,12 @@ export default function GaleriaPage() {
                 ) : (
                   <div className="flex items-center justify-center h-full">
                     {item.type === 'video' ? (
-                      <Video className="w-10 h-10 text-gray-600" />
+                      <Video className={`w-10 h-10 ${cls.textMuted}`} />
                     ) : (
-                      <ImageIcon className="w-10 h-10 text-gray-600" />
+                      <ImageIcon className={`w-10 h-10 ${cls.textMuted}`} />
                     )}
                   </div>
                 )}
-                {/* Type Badge */}
                 <div className="absolute top-2 left-2">
                   <Badge
                     variant="secondary"
@@ -273,20 +258,19 @@ export default function GaleriaPage() {
                     {item.type === 'photo' ? 'Foto' : 'Vídeo'}
                   </Badge>
                 </div>
-                {/* Featured star */}
                 <button
                   onClick={() => toggleFeatured(item)}
-                  className="absolute top-2 right-2 p-1 rounded-full transition-colors hover:bg-white/10"
+                  className={`absolute top-2 right-2 p-1 rounded-full transition-colors ${cls.hover}`}
                 >
                   <Star
-                    className={`w-4 h-4 ${item.featured ? 'fill-[#ff8608] text-[#ff8608]' : 'text-gray-500'}`}
+                    className={`w-4 h-4 ${item.featured ? 'fill-[#ff8608] text-[#ff8608]' : cls.textMuted}`}
                   />
                 </button>
               </div>
 
               <div className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-white truncate flex-1">
+                  <h3 className={`text-sm font-semibold ${cls.text} truncate flex-1`}>
                     {item.title || 'Sem título'}
                   </h3>
                   <Switch
@@ -295,127 +279,70 @@ export default function GaleriaPage() {
                   />
                 </div>
                 {item.caption && (
-                  <p className="text-xs text-gray-500 line-clamp-2">{item.caption}</p>
+                  <p className={`text-xs ${cls.textMuted} line-clamp-2`}>{item.caption}</p>
                 )}
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-[10px] text-gray-600">Ordem: {item.order}</span>
+                  <span className={`text-[10px] ${cls.textMuted}`}>Ordem: {item.order}</span>
                   <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
-                      onClick={() => openEdit(item)}
-                    >
+                    <Button variant="ghost" size="icon" className={`h-8 w-8 ${cls.textMuted} ${cls.hover}`} onClick={() => openEdit(item)}>
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                      onClick={() => handleDelete(item.id)}
-                      disabled={deleting === item.id}
-                    >
-                      {deleting === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10" onClick={() => confirmDelete(item.id)}>
+                      <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}
 
-      {/* Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-lg">
+        <DialogContent className={`${cls.dialogBg} border ${cls.dialogBorder} max-w-lg max-h-[90vh] overflow-y-auto`}>
           <DialogHeader>
-            <DialogTitle className="text-white">
-              {editingItem ? 'Editar Item' : 'Novo Item da Galeria'}
-            </DialogTitle>
+            <DialogTitle className={cls.text}>{editingItem ? '✏️ Editar Item' : '🖼️ Novo Item da Galeria'}</DialogTitle>
+            <DialogDescription className={cls.textMuted}>{editingItem ? 'Altere os dados do item.' : 'Preencha os dados do novo item.'}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">Título</Label>
-              <Input
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder="Título do item"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">Tipo</Label>
+            <div><Label className={cls.label}>Título</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Título do item" className={`mt-1.5 ${cls.input}`} /></div>
+            <div><Label className={cls.label}>Tipo</Label>
               <select
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as 'photo' | 'video' })}
-                className="w-full border border-gray-700 rounded-md px-3 py-2 text-sm bg-[#111] text-white focus:border-[#ff8608] focus:outline-none"
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none mt-1.5 ${cls.input}`}
               >
-                <option value="photo" className="bg-[#111]">Foto</option>
-                <option value="video" className="bg-[#111]">Vídeo</option>
+                <option value="photo">Foto</option>
+                <option value="video">Vídeo</option>
               </select>
             </div>
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">URL</Label>
-              <Input
-                value={form.url}
-                onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="https://..."
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">URL do Thumbnail</Label>
-              <Input
-                value={form.thumbnailUrl}
-                onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
-                placeholder="https://... (opcional)"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">Legenda</Label>
-              <Input
-                value={form.caption}
-                onChange={(e) => setForm({ ...form, caption: e.target.value })}
-                placeholder="Legenda descritiva"
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-              />
-            </div>
+            <div><Label className={cls.label}>URL</Label><Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://..." className={`mt-1.5 ${cls.input}`} /></div>
+            <div><Label className={cls.label}>URL do Thumbnail</Label><Input value={form.thumbnailUrl} onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })} placeholder="https://... (opcional)" className={`mt-1.5 ${cls.input}`} /></div>
+            <div><Label className={cls.label}>Legenda</Label><Input value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} placeholder="Legenda descritiva" className={`mt-1.5 ${cls.input}`} /></div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium text-gray-300">Ordem</Label>
-                <Input
-                  type="number"
-                  value={form.order}
-                  onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-                />
-              </div>
-              <div className="flex items-center gap-3 pt-6">
-                <Switch
-                  checked={form.featured}
-                  onCheckedChange={(checked) => setForm({ ...form, featured: checked })}
-                />
-                <Label className="text-sm text-gray-300">Destaque</Label>
-              </div>
+              <div><Label className={cls.label}>Ordem</Label><Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })} className={`mt-1.5 ${cls.input}`} /></div>
+              <div className="flex items-center gap-3 pt-6"><Switch checked={form.featured} onCheckedChange={(checked) => setForm({ ...form, featured: checked })} /><Label className={`text-sm ${cls.label}`}>⭐ Destaque</Label></div>
             </div>
+            <div className="flex items-center gap-3"><Switch checked={form.isActive} onCheckedChange={(checked) => setForm({ ...form, isActive: checked })} /><Label className={`text-sm ${cls.label}`}>✅ Ativo</Label></div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
-            >
-              Cancelar
+            <Button variant="outline" onClick={() => setDialogOpen(false)} className={cls.btnOutline}>Cancelar</Button>
+            <Button onClick={handleSave} disabled={saving} className="bg-[#ff8608] hover:bg-[#e67600] text-white">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}{editingItem ? 'Atualizar' : 'Criar'}
             </Button>
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="bg-[#ff8608] hover:bg-[#e67600] text-white"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              {editingItem ? 'Atualizar' : 'Criar'}
-            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className={`${cls.dialogBg} border ${cls.dialogBorder} max-w-md`}>
+          <DialogHeader>
+            <DialogTitle className={cls.text}>⚠️ Confirmar Exclusão</DialogTitle>
+            <DialogDescription className={cls.textMuted}>Tem certeza que deseja excluir este item da galeria? Esta ação não pode ser desfeita.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} className={cls.btnOutline}>Cancelar</Button>
+            <Button onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white"><Trash2 className="w-4 h-4 mr-2" />🗑️ Excluir</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

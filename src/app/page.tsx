@@ -265,7 +265,8 @@ const NAV_LINKS = [
 // Simple deterministic hash for consistent SSR/CSR rendering
 function seededRandom(seed: number) {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453125;
-  return x - Math.floor(x);
+  const v = x - Math.floor(x);
+  return Math.round(v * 10000) / 10000;
 }
 
 function StarField() {
@@ -273,10 +274,10 @@ function StarField() {
     () =>
       Array.from({ length: 30 }, (_, i) => ({
         id: i,
-        top: `${seededRandom(i * 3 + 1) * 100}%`,
-        left: `${seededRandom(i * 7 + 2) * 100}%`,
-        duration: `${2 + seededRandom(i * 5 + 3) * 4}s`,
-        delay: `${seededRandom(i * 11 + 4) * 3}s`,
+        top: `${Math.round(seededRandom(i * 3 + 1) * 10000) / 100}%`,
+        left: `${Math.round(seededRandom(i * 7 + 2) * 10000) / 100}%`,
+        duration: `${(2 + Math.round(seededRandom(i * 5 + 3) * 100) / 100 * 4).toFixed(2)}s`,
+        delay: `${(Math.round(seededRandom(i * 11 + 4) * 100) / 100 * 3).toFixed(2)}s`,
         larger: seededRandom(i * 13 + 5) > 0.7,
       })),
     []
@@ -294,6 +295,7 @@ function StarField() {
             '--duration': star.duration,
             '--delay': star.delay,
           } as React.CSSProperties}
+          suppressHydrationWarning
         />
       ))}
     </div>
@@ -561,6 +563,8 @@ function Navbar({
 /*  Hero Section                                                 */
 /* ============================================================ */
 function HeroSection({ setCurrentPage }: { setCurrentPage: (p: PageType) => void }) {
+  const ctx = useContext(SiteDataContext);
+  const photo = ctx?.candidatePhoto || HERO_PHOTO_URL;
   const navigateTo = (page: PageType, target?: string) => {
     setCurrentPage(page);
     if (target) {
@@ -659,7 +663,7 @@ function HeroSection({ setCurrentPage }: { setCurrentPage: (p: PageType) => void
                 style={{ animation: 'pulse-shadow 3s ease-in-out infinite' }}
               >
                 <img
-                  src={HERO_PHOTO_URL}
+                  src={photo}
                   alt="Adriano Fiúza - Candidato a Deputado Federal"
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                 />
@@ -976,7 +980,7 @@ function CampaignBannerSection() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => {
-                  const url = encodeURIComponent('https://adrianofiuza.com.br/banner-campanha.png');
+                  const url = encodeURIComponent(window.location.origin + '/banner-campanha.png');
                   window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'noopener');
                 }}
                 className="w-10 h-10 rounded-full border border-white/10 bg-white/5 hover:bg-[#1877F2]/20 hover:border-[#1877F2]/40 text-[#1877F2] transition-all flex items-center justify-center"
@@ -1000,7 +1004,7 @@ function CampaignBannerSection() {
                     navigator.share({
                       title: 'Adriano Fiúza 5001 - PSOL-DF',
                       text: 'Conheça a campanha de Adriano Fiúza para Deputado Federal!',
-                      url: 'https://adrianofiuza.com.br',
+                      url: window.location.origin,
                     });
                   }
                 }}
@@ -1062,7 +1066,7 @@ function PropostasSection() {
                     {proposta.message}
                   </p>
                   <ul className="space-y-3">
-                    {proposta.items.map((item, j) => (
+                    {Array.isArray(proposta.items) ? proposta.items.map((item: string, j: number) => (
                       <li
                         key={j}
                         className="flex items-start gap-3 c-text-70 text-sm"
@@ -1072,7 +1076,7 @@ function PropostasSection() {
                         </span>
                         <span>{item}</span>
                       </li>
-                    ))}
+                    )) : null}
                   </ul>
                 </AccordionContent>
               </AccordionItem>
@@ -1324,7 +1328,7 @@ function EixosPage({ setCurrentPage }: { setCurrentPage: (p: PageType) => void }
                     </div>
                   </div>
                   <ul className="space-y-4">
-                    {proposta.items.map((item, j) => (
+                    {Array.isArray(proposta.items) ? proposta.items.map((item: string, j: number) => (
                       <li
                         key={j}
                         className="flex items-start gap-3 c-text-70 text-sm sm:text-base"
@@ -1334,7 +1338,7 @@ function EixosPage({ setCurrentPage }: { setCurrentPage: (p: PageType) => void }
                         </span>
                         <span className="leading-relaxed">{item}</span>
                       </li>
-                    ))}
+                    )) : null}
                   </ul>
                 </CardContent>
               </Card>
@@ -1641,13 +1645,16 @@ function Footer({
     }
   };
 
-  const socialLinks = [
+  const ctx = useContext(SiteDataContext);
+
+  const defaultSocialLinks = [
     { label: 'Instagram', href: 'https://instagram.com/adrianofiuzza', icon: Instagram },
     { label: 'TikTok', href: '#', icon: Music },
     { label: 'Twitter/X', href: '#', icon: Globe },
     { label: 'YouTube', href: '#', icon: Globe },
     { label: 'WhatsApp', href: 'https://wa.me/5561999999999', icon: MessageCircle },
   ];
+  const socialLinks = ctx?.socialLinksList?.length ? ctx.socialLinksList : defaultSocialLinks;
 
   const footerNavLinks = [
     { label: 'Início', page: 'home' as PageType, target: 'inicio' },
@@ -1886,9 +1893,7 @@ function NewsTickerSection() {
         <RevealOnScroll delay={200}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
             {activeNews.slice(0, 3).map((news, i) => {
-              const shareUrl = encodeURIComponent(`https://adrianofiuza.com.br/#noticias`);
               const shareText = encodeURIComponent(`${news.text} — Adriano Fiúza 5001 | PSOL-DF`);
-              const waShareUrl = `https://wa.me/?text=${shareText}%20${shareUrl}`;
               return (
                 <Card
                   key={i}
@@ -1903,15 +1908,17 @@ function NewsTickerSection() {
                         <span className="c-text-30 text-[10px]">• Notícia</span>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <a
-                          href={waShareUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          onClick={() => {
+                            const origin = window.location.origin;
+                            const shareUrl = encodeURIComponent(origin + '/#noticias');
+                            window.open(`https://wa.me/?text=${shareText}%20${shareUrl}`, '_blank', 'noopener');
+                          }}
                           className="p-1.5 rounded-lg bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition-colors"
                           aria-label="Compartilhar no WhatsApp"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
-                        </a>
+                        </button>
                         <button
                           onClick={() => {
                             navigator.clipboard.writeText(`${news.text} — Adriano Fiúza 5001 | PSOL-DF`);
@@ -2405,26 +2412,28 @@ function HighlightText({ text, query }: { text: string; query: string }) {
 }
 
 function FAQSection() {
+  const ctx = useContext(SiteDataContext);
+  const activeFAQ = ctx?.faqs || FAQ_DATA;
   const [search, setSearch] = useState('');
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return FAQ_DATA;
+    if (!search.trim()) return activeFAQ;
     const q = search.toLowerCase();
-    return FAQ_DATA.filter(
+    return activeFAQ.filter(
       (item) =>
         item.question.toLowerCase().includes(q) ||
         item.answer.toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, activeFAQ]);
 
-  const allExpanded = filtered.length > 0 && filtered.every((item) => expandedItems.has(FAQ_DATA.indexOf(item)));
+  const allExpanded = filtered.length > 0 && filtered.every((item) => expandedItems.has(activeFAQ.indexOf(item)));
 
   const toggleAll = () => {
     if (allExpanded) {
       setExpandedItems(new Set());
     } else {
-      setExpandedItems(new Set(filtered.map((item) => FAQ_DATA.indexOf(item))));
+      setExpandedItems(new Set(filtered.map((item) => activeFAQ.indexOf(item))));
     }
   };
 
@@ -2497,7 +2506,7 @@ function FAQSection() {
         ) : (
           <div className="space-y-3">
             {filtered.map((item, i) => {
-              const originalIndex = FAQ_DATA.indexOf(item);
+              const originalIndex = activeFAQ.indexOf(item);
               const isOpen = expandedItems.has(originalIndex);
               return (
                 <div
@@ -2556,6 +2565,8 @@ function getDayOfWeek(dateStr: string): string {
 }
 
 function EventsSection() {
+  const ctx = useContext(SiteDataContext);
+  const activeEvents = ctx?.events || EVENTS_DATA;
   const [rsvpOpen, setRsvpOpen] = useState<Record<number, boolean>>({});
   const [rsvpName, setRsvpName] = useState<Record<number, string>>({});
   const [rsvpPhone, setRsvpPhone] = useState<Record<number, string>>({});
@@ -2618,7 +2629,7 @@ function EventsSection() {
         </RevealOnScroll>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          {EVENTS_DATA.map((event, i) => (
+          {activeEvents.map((event, i) => (
             <RevealOnScroll key={i} delay={i * 120}>
               <Card className={`glass-card-deep card-shine card-hover-tilt hover:border-[#ff8608]/40 transition-all duration-500 h-full group border-l-4 ${eventBorderColors[event.type]} ${'important' in event && event.important ? 'relative ring-2 ring-[#ff8608]/40 shadow-[0_0_30px_rgba(255,134,8,0.15)]' : ''}`}>
                 {'important' in event && event.important && (
@@ -3079,6 +3090,8 @@ function BackToTop() {
 /*  Donation Popup                                               */
 /* ============================================================ */
 function DonationPopup() {
+  const ctx = useContext(SiteDataContext);
+  const photo = ctx?.candidatePhoto || HERO_PHOTO_URL;
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -3109,7 +3122,7 @@ function DonationPopup() {
             <div className="relative">
               <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#ff8608]/50">
                 <img
-                  src={HERO_PHOTO_URL}
+                  src={photo}
                   alt="Adriano Fiúza"
                   className="w-full h-full object-cover"
                 />
@@ -3558,13 +3571,16 @@ function ShareBar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const campaignUrl = typeof window !== 'undefined' ? window.location.href : 'https://adrianofiuza.com.br';
+  const [shareUrl, setShareUrl] = useState('');
+  useEffect(() => {
+    requestAnimationFrame(() => setShareUrl(window.location.href));
+  }, []);
+
   const campaignText = 'Conheça a campanha de Adriano Fiúza 5001 - PSOL-DF. De Paranoá para o Brasil!';
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(campaignUrl);
-      setCopied(true);
+      await navigator.clipboard.writeText(shareUrl);
       toast.success('Link copiado para a área de transferência!');
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -3576,19 +3592,19 @@ function ShareBar() {
     {
       icon: MessageCircle,
       label: 'Compartilhar no WhatsApp',
-      href: `https://api.whatsapp.com/send?text=${encodeURIComponent(campaignText + ' ' + campaignUrl)}`,
+      href: `https://api.whatsapp.com/send?text=${encodeURIComponent(campaignText + ' ' + shareUrl)}`,
         color: 'bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25',
       },
     {
       icon: Twitter,
       label: 'Compartilhar no X/Twitter',
-      href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(campaignText)}&url=${encodeURIComponent(campaignUrl)}`,
+      href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(campaignText)}&url=${encodeURIComponent(shareUrl)}`,
         color: 'bg-[#1DA1F2]/15 text-[#1DA1F2] hover:bg-[#1DA1F2]/25',
       },
     {
       icon: Facebook,
       label: 'Compartilhar no Facebook',
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(campaignUrl)}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
         color: 'bg-[#1877F2]/15 text-[#1877F2] hover:bg-[#1877F2]/25',
       },
   ];
@@ -3600,6 +3616,7 @@ function ShareBar() {
       }`}
       role="group"
       aria-label="Compartilhar campanha nas redes sociais"
+      style={shareUrl ? undefined : { display: 'none' }}
     >
       {/* Copy link button */}
       <button
@@ -3774,6 +3791,36 @@ export default function Home() {
   const [currentPage, setCurrentPage] = useState<PageType>('home');
   const [contactOpen, setContactOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [siteData, setSiteData] = useState<SiteData | null>(null);
+
+  // Fetch site data from API
+  useEffect(() => {
+    fetch('/api/site-data')
+      .then(r => r.json())
+      .then(data => setSiteData(data))
+      .catch(() => {});
+  }, []);
+
+  // Derived data with fallbacks to hardcoded constants
+  const ctxValue = useMemo(() => ({
+    candidatePhoto: siteData?.candidate?.photoUrl || HERO_PHOTO_URL,
+    candidateBanner: siteData?.candidate?.bannerUrl || '/campaign-banner.png',
+    candidateName: siteData?.candidate?.name || 'Adriano Fiúza',
+    proposals: siteData?.proposals?.length ? siteData.proposals.map(p => ({ icon: p.icon, title: p.title, message: p.message, items: p.items })) : propostasData,
+    timeline: siteData?.trajectory?.length ? siteData.trajectory.map(t => ({ year: t.year, title: t.title, description: t.description })) : TIMELINE_DATA,
+    voices: siteData?.voices?.length ? siteData.voices.map(v => ({ name: v.name, role: v.role, quote: v.quote })) : TESTIMONIALS_DATA,
+    news: siteData?.news?.length ? siteData.news.map(n => ({ text: n.title, date: n.date })) : NEWS_DATA,
+    faqs: siteData?.faqs?.length ? siteData.faqs.map(f => ({ question: f.question, answer: f.answer })) : FAQ_DATA,
+    gallery: siteData?.gallery?.length ? siteData.gallery.map(g => ({ src: g.url, alt: g.caption || g.title, caption: g.caption || g.title, featured: g.featured })) : GALLERY_DATA,
+    events: siteData?.events?.length ? (siteData.events.map(e => ({ ...e, icon: Flag })) as typeof EVENTS_DATA) : EVENTS_DATA,
+    partners: siteData?.partners?.length ? siteData.partners.map(p => ({ name: p.name, short: p.short, color: p.color })) : PARTNERS_DATA,
+    projects: siteData?.projects?.length ? siteData.projects.map(p => ({ icon: p.icon, title: p.title, description: p.description, igLink: p.igLink, credits: p.credits, images: p.images })) : projectsData,
+    otherInitiativesList: siteData?.otherInitiatives?.length ? siteData.otherInitiatives : otherInitiatives,
+    supporters: siteData?.supporters?.length ? siteData.supporters.map(s => ({ nome: s.name, ra: '', area: '' })) : FALLBACK_SUPPORTERS,
+    socialLinksList: siteData?.socialLinks?.length ? siteData.socialLinks.map(l => ({ label: l.label, href: l.url, icon: Instagram })) : [],
+    volunteerCount: siteData?.volunteerCount || 0,
+    donorCount: siteData?.donorCount || 0,
+  }), [siteData]);
 
   // Loading skeleton timer
   useEffect(() => {
@@ -3798,37 +3845,6 @@ export default function Home() {
   }, []);
 
   const handleContactOpen = useCallback(() => setContactOpen(true), []);
-
-  // ========== DATABASE CONTENT INTEGRATION ==========
-  const [dbRefresh, setDbRefresh] = useState(0);
-  useEffect(() => {
-    fetch('/api/site-data')
-      .then(r => r.json())
-      .then(data => {
-        if (!data) return;
-        if (data.candidate?.photoUrl) HERO_PHOTO_URL = data.candidate.photoUrl;
-        if (data.trajectory && data.trajectory.length > 0) {
-          TIMELINE_DATA = data.trajectory.map((t: any) => ({ year: t.year, title: t.title, description: t.description, imageUrl: t.imageUrl }));
-        }
-        if (data.supporterVoices && data.supporterVoices.length > 0) {
-          TESTIMONIALS_DATA = data.supporterVoices.map((t: any) => ({ name: t.name, role: t.role, quote: t.quote, photoUrl: t.photoUrl }));
-        }
-        if (data.news && data.news.length > 0) {
-          NEWS_DATA = data.news.map((n: any) => ({ text: n.title, date: n.date }));
-        }
-        if (data.gallery && data.gallery.length > 0) {
-          GALLERY_DATA = data.gallery.map((g: any) => ({ src: g.url, alt: g.caption || g.title, caption: g.caption || g.title, featured: g.featured }));
-        }
-        if (data.faqs && data.faqs.length > 0) {
-          FAQ_DATA = data.faqs.map((f: any) => ({ question: f.question, answer: f.answer }));
-        }
-        setDbRefresh(prev => prev + 1);
-      })
-      .catch(() => {});
-  }, []);
-  void dbRefresh;
-  // ========== END DATABASE INTEGRATION ==========
-
 
   // Keyboard navigation: 1-9 for nav sections
   useEffect(() => {
@@ -3871,6 +3887,7 @@ export default function Home() {
   }, [handleContactOpen]);
 
   return (
+    <SiteDataContext.Provider value={ctxValue}>
     <div className="min-h-screen flex flex-col c-bg c-text" suppressHydrationWarning>
       {/* Skip to content link */}
       <a
@@ -3932,5 +3949,6 @@ export default function Home() {
       <CursorGlow />
       {currentPage === 'home' && <ShareBar />}
     </div>
+    </SiteDataContext.Provider>
   );
 }

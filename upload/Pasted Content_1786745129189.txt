@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adriano Fiúza 5001 - PSOL-DF | Candidato a Deputado Federal</title>
+    
+    <!-- Favicon Búzio -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 16 C6 8 12 4 16 4 C20 4 26 8 26 16 C26 24 20 28 16 28 C12 28 6 24 6 16 Z' fill='%23ff8608'/%3E%3Cpath d='M10 16 C12 20 14 22 16 22 C18 22 20 20 22 16 C20 12 18 10 16 10 C14 10 12 12 10 16 Z' fill='%231c0101'/%3E%3C/svg%3E" />
+
+    <!-- React & Babel CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #1c0101; --bg-secondary: #300606; --bg-tertiary: #0a0000;
+            --text-primary: #ffffff; --text-secondary: #e0e0e0;
+            --surface-1: #1c0101; --surface-2: #ffffff; --about-text: #1c0101;
+            --accent-yellow: #ff8608; --accent-green: #628706; --accent-brown: #1c0101;
+            --border-color: rgba(255,255,255,0.1); --shadow-color: rgba(0,0,0,0.5);
+            --hero-bg: linear-gradient(135deg, #1c0101 40%, #300606 100%);
+            --propostas-bg: #628706; --propostas-text: #ffffff;
+            --accordion-btn-bg: #1c0101; --accordion-btn-color: #ffffff;
+            --accordion-btn-active-bg: #ff8608; --accordion-btn-active-color: #1c0101;
+            --accordion-body-bg: #1c0101; --accordion-body-color: #d1d1d1;
+            --bs-body-font-family: 'Montserrat', sans-serif; --bs-body-bg: var(--bg-primary);
+            --bs-body-color: var(--text-primary); --bs-primary: var(--accent-yellow);
+            --bs-border-color: var(--border-color);
+        }
+
+        body.light-mode {
+            --bg-primary: #FFF8F0; --bg-secondary: #FFFFFF; --bg-tertiary: #F0EAE0;
+            --text-primary: #1c0101; --text-secondary: #4a4a4a;
+            --surface-1: #FFFFFF; --surface-2: #FFFFFF; --about-text: #1c0101;
+            --accent-yellow: #d97400; --accent-green: #4a6a04; --accent-brown: #1c0101;
+            --border-color: rgba(0,0,0,0.1); --shadow-color: rgba(0,0,0,0.1);
+            --hero-bg: linear-gradient(135deg, #FFF8F0 40%, #F0EAE0 100%);
+            --propostas-bg: #eef6e0; --propostas-text: #1c0101;
+            --accordion-btn-bg: #FFF8F0; --accordion-btn-color: #1c0101;
+            --accordion-btn-active-bg: #ff8608; --accordion-btn-active-color: #ffffff;
+            --accordion-body-bg: #ffffff; --accordion-body-color: #4a4a4a;
+            --bs-body-bg: #FFF8F0; --bs-body-color: #1c0101;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: var(--bs-body-font-family); background-color: var(--bg-primary); color: var(--text-primary); line-height: 1.6; overflow-x: hidden; transition: background-color 0.4s ease, color 0.4s ease; }
+        .font-name { font-family: 'Anton', sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+        .scroll-progress { position: fixed; top: 0; left: 0; height: 5px; width: 0%; background: linear-gradient(90deg, var(--accent-green), var(--accent-yellow)); z-index: 9999; transition: width 0.1s ease-out; }
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 1s ease-out; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+        
+        nav { background-color: var(--bg-primary); border-bottom: 2px solid var(--accent-yellow); padding: 1rem 4%; display: flex; justify-content: space-between; align-items: center; position: fixed; width: 100%; top: 0; z-index: 1000; box-shadow: 0 4px 6px var(--shadow-color); transition: background-color 0.4s ease, border-color 0.4s ease; }
+        nav .logo { color: var(--accent-yellow); font-size: 1.8rem; line-height: 1; text-decoration: none; cursor: pointer; }
+        nav .logo span { color: var(--text-primary); }
+        nav ul { list-style: none; display: flex; gap: 15px; margin: 0; align-items: center; }
+        nav ul li a { color: var(--text-primary); text-decoration: none; font-weight: 600; transition: color 0.3s; font-size: 0.85rem; position: relative; cursor: pointer; }
+        nav ul li a::after { content: ''; display: block; width: 0; height: 2px; background: var(--accent-yellow); transition: width 0.3s; }
+        nav ul li a:hover { color: var(--accent-yellow); }
+        nav ul li a:hover::after { width: 100%; }
+        .theme-toggle { background: none; border: 1px solid var(--border-color); color: var(--text-primary); font-size: 1.2rem; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .theme-toggle:hover { background-color: var(--accent-yellow); color: var(--bg-primary); border-color: var(--accent-yellow); }
+        .menu-toggle { display: none; background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; }
+        
+        .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--hero-bg); background-attachment: fixed; background-position: center; background-repeat: no-repeat; background-size: cover; padding-top: 100px; padding-bottom: 80px; position: relative; overflow: hidden; transition: background 0.4s ease; }
+        .hero-content { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 5%; }
+        .hero-text h2 { color: var(--accent-yellow); font-size: 1.2rem; margin-bottom: 10px; letter-spacing: 2px; }
+        .hero-text h1 { font-size: 4rem; line-height: 1; margin-bottom: 20px; color: var(--text-primary); }
+        .hero-text h1 .name-part { color: var(--accent-yellow); display: block; font-size: 3rem; margin-top: 5px; }
+        .hero-text h3 { color: var(--accent-green); font-size: 1.8rem; margin-bottom: 30px; font-family: 'Anton', sans-serif; letter-spacing: 2px; }
+        .hero-text p { font-size: 1.1rem; max-width: 600px; margin-bottom: 30px; color: var(--text-secondary); }
+        .btn-main { background-color: var(--accent-yellow); color: var(--accent-brown); padding: 15px 30px; border: none; font-family: 'Montserrat', sans-serif; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: transform 0.3s, background-color 0.3s, box-shadow 0.3s, color 0.3s; text-decoration: none; display: inline-block; box-shadow: 0 4px 15px rgba(255, 134, 8, 0.3); }
+        .btn-main:hover { background-color: var(--text-primary); transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow-color); color: var(--bg-primary); }
+        .btn-outline { background-color: transparent; color: var(--accent-yellow); border: 1px solid var(--accent-yellow); padding: 14px 30px; text-decoration: none; font-weight: 700; text-transform: uppercase; display: inline-block; transition: all 0.3s; margin-left: 15px; }
+        .btn-outline:hover { background-color: var(--accent-yellow); color: var(--bg-primary); }
+        
+        .hero-visual { position: relative; display: flex; justify-content: center; align-items: center; min-height: 500px; justify-self: center; }
+        .photo-orbit-container { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1 / 1; display: flex; justify-content: center; align-items: center; }
+        .candidate-photo-wrapper { position: relative; width: 85%; height: 85%; border-radius: 50%; z-index: 5; animation: pulse-shadow 4s ease-in-out infinite; }
+        .candidate-photo { width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%; border: 4px solid var(--accent-yellow); }
+        @keyframes pulse-shadow { 0% { box-shadow: 0 0 0 0 rgba(255, 134, 8, 0.4), 0 0 20px var(--shadow-color); } 50% { box-shadow: 0 0 0 20px rgba(255, 134, 8, 0), 0 0 40px var(--shadow-color); } 100% { box-shadow: 0 0 0 0 rgba(255, 134, 8, 0), 0 0 20px var(--shadow-color); } }
+        .orbit-ring { position: absolute; top: 50%; left: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+        .ring-1 { width: 90%; height: 90%; border: 2px dashed var(--accent-yellow); border-left-color: transparent; border-right-color: transparent; animation: spin-slow 15s linear infinite; }
+        .ring-2 { width: 100%; height: 100%; border: 2px solid var(--text-primary); border-top-color: transparent; border-bottom-color: transparent; animation: spin-reverse 20s linear infinite; opacity: 0.8; }
+        .ring-3 { width: 110%; height: 110%; border: 1px solid var(--border-color); border-left-color: var(--text-primary); animation: spin-slow 30s linear infinite; }
+        .buzio-star { position: absolute; z-index: 10; filter: drop-shadow(0 0 5px var(--shadow-color)); }
+        .buzio-1 { top: 5%; right: 10%; animation: twinkle 4s ease-in-out infinite; }
+        .buzio-2 { top: 25%; left: 0%; animation: twinkle 6s ease-in-out infinite 1s; }
+        .buzio-3 { bottom: 10%; right: 5%; animation: twinkle 5s ease-in-out infinite 0.5s; }
+        .buzio-4 { bottom: 20%; left: 5%; animation: twinkle 7s ease-in-out infinite 2s; }
+        .buzio-5 { top: 50%; right: -2%; animation: twinkle 8s ease-in-out infinite 1.5s; }
+        @keyframes spin-slow { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes spin-reverse { 0% { transform: translate(-50%, -50%) rotate(360deg); } 100% { transform: translate(-50%, -50%) rotate(0deg); } }
+        @keyframes twinkle { 0%, 100% { transform: scale(0.8) translateY(0) rotate(0deg); opacity: 0.5; } 50% { transform: scale(1.2) translateY(-10px) rotate(20deg); opacity: 1; } }
+        .scroll-down-indicator { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); color: var(--text-primary); font-size: 2rem; text-decoration: none; width: 40px; height: 60px; border: 2px solid var(--text-primary); border-radius: 30px; display: flex; justify-content: center; align-items: flex-start; padding-top: 10px; opacity: 0.8; transition: opacity 0.3s, border-color 0.3s, color 0.3s; z-index: 15; }
+        .scroll-down-indicator:hover { opacity: 1; color: var(--accent-yellow); border-color: var(--accent-yellow); }
+        .scroll-down-indicator span { display: block; width: 6px; height: 10px; background: currentColor; border-radius: 3px; }
+        .animate-bounce { animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 60% { transform: translateY(-5px); } }
+        .about { background-color: var(--surface-2); color: var(--about-text); position: relative; overflow: hidden; transition: background-color 0.4s ease, color 0.4s ease; }
+        .about::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(#1c01010a 1px, transparent 1px); background-size: 20px 20px; opacity: 0.5; pointer-events: none; }
+        .section-title { font-size: 3rem; margin-bottom: 20px; position: relative; display: inline-block; }
+        .section-title::after { content: ''; display: block; width: 60px; height: 5px; background-color: var(--accent-yellow); margin-top: 10px; }
+        .about-subtitle { font-family: 'Anton', sans-serif; color: var(--accent-green); font-size: 1.8rem; margin-bottom: 20px; letter-spacing: 1px; }
+        .about-intro { max-width: 800px; margin-bottom: 50px; font-size: 1.2rem; text-align: justify; position: relative; z-index: 2; }
+        .about-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-bottom: 50px; position: relative; z-index: 2; }
+        .about-card { background-color: var(--surface-1); border: 1px solid var(--border-color); border-top: 5px solid var(--accent-green); padding: 30px; border-radius: 8px; box-shadow: 0 10px 20px var(--shadow-color); transition: transform 0.3s, box-shadow 0.3s, background-color 0.4s ease; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .about-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 15px 30px var(--shadow-color); }
+        .about-card-icon { margin-bottom: 20px; height: 80px; display: flex; align-items: center; justify-content: center; }
+        .about-card h4 { font-family: 'Anton', sans-serif; font-size: 1.4rem; color: var(--about-text); margin-bottom: 15px; }
+        .about-card p { color: var(--text-secondary); font-size: 0.95rem; text-align: justify; }
+        .about-mission { background-color: var(--bg-primary); color: var(--text-primary); padding: 40px; border-radius: 8px; position: relative; z-index: 2; border-left: 8px solid var(--accent-yellow); box-shadow: 0 10px 30px var(--shadow-color); transition: background-color 0.4s ease, color 0.4s ease; }
+        .about-mission p { font-size: 1.1rem; line-height: 1.8; }
+        .propostas { background-color: var(--propostas-bg); color: var(--propostas-text); transition: background-color 0.4s ease, color 0.4s ease; }
+        .accordion-item { background-color: var(--accordion-body-bg); color: var(--accordion-btn-color); border: 1px solid var(--border-color); margin-bottom: 15px; border-radius: 8px !important; overflow: hidden; transition: background-color 0.4s ease, color 0.4s ease; }
+        .accordion-button { background-color: var(--accordion-btn-bg); color: var(--accordion-btn-color); font-family: 'Anton', sans-serif; font-size: 1.2rem; padding: 20px; box-shadow: none; transition: background-color 0.4s ease, color 0.4s ease; }
+        .accordion-button:not(.collapsed) { background-color: var(--accordion-btn-active-bg); color: var(--accordion-btn-active-color); box-shadow: none; }
+        .accordion-button::after { filter: invert(1); }
+        body.light-mode .accordion-button::after { filter: invert(0); }
+        body.light-mode .accordion-button:not(.collapsed)::after { filter: invert(1); }
+        .accordion-body { padding: 20px; font-size: 1rem; color: var(--accordion-body-color); }
+        .cultura { background-color: var(--bg-primary); text-align: center; position: relative; transition: background-color 0.4s ease; }
+        .cultura-elements { display: flex; justify-content: center; gap: 50px; margin-top: 50px; flex-wrap: wrap; }
+        .element-box { display: flex; flex-direction: column; align-items: center; gap: 15px; transition: transform 0.3s; }
+        .element-box:hover { transform: translateY(-10px); }
+        .element-label { font-family: 'Anton', sans-serif; color: var(--accent-yellow); font-size: 1.2rem; }
+        .element-desc { color: var(--text-secondary); max-width: 200px; font-size: 0.9rem; }
+        .final-banner-wrapper { width: 100%; display: block; background-color: transparent; padding: 0; margin: 0; border: 0; }
+        .final-banner-img { width: 100%; height: auto; display: block; margin: 0; padding: 0; border: none; box-shadow: none; }
+        .sub-page { min-height: 100vh; padding-top: 120px; padding-bottom: 80px; background-color: var(--bg-primary); transition: background-color 0.4s ease; }
+        .sub-page-content { background-color: var(--surface-1); padding: 40px; border-radius: 8px; border-left: 8px solid var(--accent-yellow); box-shadow: 0 10px 30px var(--shadow-color); margin-top: 30px; transition: background-color 0.4s ease; }
+        .sub-page-content p { margin-bottom: 20px; font-size: 1.1rem; color: var(--text-secondary); line-height: 1.8; }
+        .breadcrumb-back { color: var(--accent-yellow); text-decoration: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; transition: color 0.3s; }
+        .breadcrumb-back:hover { color: var(--text-primary); }
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; margin-top: 40px; }
+        .project-card { background-color: var(--surface-1); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 20px var(--shadow-color); transition: transform 0.3s, box-shadow 0.3s; display: flex; flex-direction: column; }
+        .project-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px var(--shadow-color); }
+        .project-carousel { position: relative; height: 250px; overflow: hidden; }
+        .project-carousel img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease-in-out; }
+        .project-carousel img.active { opacity: 1; }
+        .project-info { padding: 35px 20px 20px 20px; flex: 1; display: flex; flex-direction: column; position: relative; z-index: 5; }
+        .project-icon-badge { position: absolute; top: -30px; right: 20px; width: 60px; height: 60px; background-color: var(--accent-yellow); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 20; border: 3px solid var(--surface-1); overflow: hidden; }
+        .project-icon-badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .project-icon-fallback { font-family: 'Anton', sans-serif; color: var(--bg-primary); font-size: 1.8rem; text-transform: uppercase; }
+        .project-info h3 { font-family: 'Anton', sans-serif; font-size: 1.8rem; color: var(--text-primary); margin-bottom: 15px; }
+        .project-info p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; flex: 1; }
+        .project-credits { font-size: 0.75rem; font-style: italic; opacity: 0.7; margin-top: -15px; margin-bottom: 20px; color: var(--text-secondary); }
+        .btn-ig { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background-color: transparent; color: var(--accent-yellow); border: 1px solid var(--accent-yellow); padding: 10px 15px; border-radius: 25px; text-decoration: none; font-weight: 600; font-size: 0.85rem; transition: all 0.3s; }
+        .btn-ig:hover { background-color: var(--accent-yellow); color: var(--bg-primary); }
+        .other-projects-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+        .tag { background-color: var(--bg-secondary); color: var(--text-secondary); padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; border: 1px solid var(--border-color); }
+        .form-group { margin-bottom: 20px; }
+        .form-control-custom { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary); font-family: var(--bs-body-font-family); font-size: 1rem; transition: border-color 0.3s; }
+        .form-control-custom:focus { outline: none; border-color: var(--accent-yellow); }
+        .download-box { background: var(--bg-secondary); border: 1px dashed var(--accent-yellow); padding: 20px; border-radius: 8px; margin-top: 30px; }
+        .download-item { display: block; color: var(--accent-yellow); text-decoration: none; margin: 10px 0; font-weight: 600; transition: color 0.3s; }
+        .download-item:hover { color: var(--text-primary); }
+        .donation-popup { position: fixed; bottom: 24px; right: 24px; width: 340px; background-color: var(--surface-1); border: 1px solid var(--border-color); border-top: 4px solid var(--accent-yellow); border-radius: 16px; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); z-index: 998; animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        .popup-close { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.1); border: none; color: var(--text-secondary); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .popup-close:hover { background: var(--accent-yellow); color: var(--bg-primary); transform: rotate(90deg); }
+        .popup-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .popup-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent-green); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .popup-header-info h4 { font-family: 'Anton', sans-serif; color: var(--text-primary); font-size: 1.2rem; margin: 0; line-height: 1; }
+        .popup-header-info span { font-size: 0.8rem; color: var(--accent-green); display: flex; align-items: center; gap: 6px; font-weight: 600; margin-top: 4px; }
+        .popup-header-info span::before { content: ''; width: 8px; height: 8px; background-color: var(--accent-green); border-radius: 50%; display: inline-block; box-shadow: 0 0 5px var(--accent-green); }
+        .popup-message { background: var(--bg-secondary); padding: 12px 15px; border-radius: 12px 12px 12px 2px; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.4; border: 1px solid var(--border-color); }
+        .popup-btn { width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--accent-yellow), #ff5e00); color: var(--accent-brown); padding: 12px; border-radius: 8px; text-decoration: none; font-weight: 800; text-transform: uppercase; font-size: 0.9rem; transition: all 0.3s; box-shadow: 0 4px 12px rgba(255,134,8,0.3); }
+        .popup-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(255,134,8,0.4); filter: brightness(1.1); }
+        @keyframes slideInUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @media (max-width: 480px) { .donation-popup { width: calc(100% - 32px); right: 16px; left: 16px; } }
+
+        /* CSS do Player de Música */
+        .music-player-container { position: fixed; bottom: 24px; left: 24px; z-index: 998; background-color: var(--surface-1); border: 1px solid var(--border-color); border-radius: 50px; padding: 10px 20px; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); transition: background-color 0.4s ease, border-color 0.4s ease; }
+        .music-player-container span { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+        .volume-slider { -webkit-appearance: none; appearance: none; height: 5px; width: 100px; background: var(--border-color); border-radius: 5px; outline: none; cursor: pointer; }
+        .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--accent-yellow); cursor: pointer; border: none; }
+        .volume-slider::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: var(--accent-yellow); cursor: pointer; border: none; }
+        @media (max-width: 480px) { .music-player-container { bottom: 16px; left: 16px; padding: 8px 12px; } .volume-slider { width: 60px; } .music-player-container span { display: none; } }
+
+        footer { background-color: var(--bg-tertiary); color: var(--text-primary); padding: 60px 0 40px 0; text-align: center; border-top: 4px solid var(--accent-green); transition: background-color 0.4s ease, color 0.4s ease; }
+        footer .logo { color: var(--accent-yellow); font-size: 2rem; margin-bottom: 10px; display: inline-block; text-decoration: none; cursor: pointer; }
+        footer p { color: var(--text-secondary); font-size: 0.9rem; }
+        .footer-links { margin: 20px 0; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+        .footer-links a { color: var(--accent-yellow); text-decoration: none; font-size: 0.9rem; transition: color 0.3s; }
+        .footer-links a:hover { color: var(--text-primary); }
+        .footer-info { font-size: 0.8rem; opacity: 0.7; margin-top: 20px; }
+
+        @media (max-width: 992px) {
+            .menu-toggle { display: block; }
+            nav ul { display: none; position: absolute; top: 100%; left: 0; width: 100%; background-color: var(--bg-primary); flex-direction: column; padding: 20px; gap: 15px; border-bottom: 2px solid var(--accent-yellow); align-items: flex-start; }
+            nav ul.active { display: flex; }
+            nav ul li a { font-size: 1rem; }
+            .btn-outline { margin-left: 0; margin-top: 15px; }
+        }
+        @media (max-width: 768px) {
+            .hero-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-text h1 { font-size: 3rem; }
+            .hero-text h1 .name-part { font-size: 2.2rem; }
+            .hero-text h3 { font-size: 1.4rem; }
+            .hero-visual { margin-top: 40px; }
+            .photo-orbit-container { max-width: 340px; }
+            .section-title { font-size: 2.2rem; }
+            .hero { background-attachment: scroll; }
+            .scroll-down-indicator { display: none; }
+            .hero-buttons-group { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const AtabaqueSVG = ({ color = "currentColor", width = 120, height = 180 }) => (
+            <svg width={width} height={height} viewBox="0 0 120 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M30 20 L90 20 L95 40 L25 40 Z" fill={color} stroke="var(--accent-yellow)" strokeWidth="2"/>
+                <path d="M25 40 L95 40 L90 160 L30 160 Z" fill={color} stroke="currentColor" strokeWidth="2"/>
+                <path d="M35 60 L85 60 M30 80 L90 80 M25 100 L95 100 M25 120 L95 120" stroke="var(--accent-yellow)" strokeWidth="2"/>
+                <path d="M60 40 L60 160 M40 40 L40 160 M80 40 L80 160" stroke="currentColor" strokeWidth="1" opacity="0.5"/>
+            </svg>
+        );
+
+        const BuziosSVG = ({ width = 120, height = 120}) => (
+            <svg width={width} height={height} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="60" cy="60" rx="45" ry="55" fill="var(--surface-2)" transform="rotate(45 60 60)"/>
+                <path d="M30 30 L90 90 M40 20 L100 80 M20 40 L80 100" stroke="var(--bg-primary)" strokeWidth="3" transform="rotate(45 60 60)"/>
+                <path d="M40 50 Q60 30 80 50 Q60 70 40 50 Z" fill="var(--bg-primary)" transform="rotate(45 60 60)"/>
+            </svg>
+        );
+
+        const SmallBuzioSVG = () => (
+            <svg width="32" height="40" viewBox="0 0 24 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 0 C6 0 2 6 2 15 C2 24 6 30 12 30 C18 30 22 24 22 15 C22 6 18 0 12 0 Z" fill="var(--text-primary)"/>
+                <path d="M12 2 L12 28 M9 4 L9 26 M15 4 L15 26" stroke="var(--bg-primary)" strokeWidth="0.5" opacity="0.3"/>
+                <ellipse cx="12" cy="15" rx="4" ry="15" fill="var(--bg-primary)" opacity="0.1"/>
+            </svg>
+        );
+
+        const DiversityOrbitSVG = () => (
+            <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ animation: 'icon-spin 20s linear infinite' }}>
+                <circle cx="50" cy="50" r="40" stroke="var(--bg-primary)" strokeWidth="2" strokeDasharray="4 4" fill="none"/>
+                <circle cx="50" cy="10" r="8" fill="#E40303" /><circle cx="78" cy="22" r="8" fill="#FF8C00" /><circle cx="90" cy="50" r="8" fill="#FFED00" /><circle cx="78" cy="78" r="8" fill="#008026" /><circle cx="50" cy="90" r="8" fill="#24408E" /><circle cx="22" cy="78" r="8" fill="#732982" /><circle cx="10" cy="50" r="8" fill="#E40303" /><circle cx="22" cy="22" r="8" fill="#FF8C00" />
+                <circle cx="50" cy="50" r="10" fill="var(--bg-primary)" />
+                <path d="M45 50 L50 55 L55 45" stroke="var(--accent-yellow)" strokeWidth="3" fill="none"/>
+            </svg>
+        );
+
+        const ProfileIcon = ({ src, letter }) => {
+            const [imgError, setImgError] = useState(false);
+            return (
+                <div className="project-icon-badge">
+                    {!imgError ? <img src={src} alt="Icon" loading="lazy" onError={() => setImgError(true)} /> : <span className="project-icon-fallback">{letter}</span>}
+                </div>
+            );
+        };
+
+        const ProjectCard = ({ icon, title, description, igLink, images, credits }) => {
+            const [hover, setHover] = useState(false);
+            const [imgIndex, setImgIndex] = useState(0);
+            useEffect(() => {
+                let interval;
+                if (hover) { interval = setInterval(() => { setImgIndex((prev) => (prev + 1) % images.length); }, 1000); } 
+                else { setImgIndex(0); }
+                return () => clearInterval(interval);
+            }, [hover, images]);
+            return (
+                <div className="project-card" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+                    <div className="project-carousel">
+                        {images.map((img, idx) => (
+                            <img key={idx} src={img} loading="lazy" alt={`${title} ${idx + 1}`} className={idx === imgIndex ? 'active' : ''} />
+                        ))}
+                    </div>
+                    <div className="project-info">
+                        {icon}<h3>{title}</h3><p>{description}</p>
+                        {credits && <p className="project-credits">{credits}</p>}
+                        <a href={igLink} target="_blank" rel="noopener noreferrer" className="btn-ig">📷 Ver no Instagram</a>
+                    </div>
+                </div>
+            );
+        };
+
+        // Componente do Player de Música
+        const MusicPlayer = () => {
+            const playerRef = useRef(null);
+            const [volume, setVolume] = useState(50);
+
+            useEffect(() => {
+                // 1. Carrega a API do player do YouTube
+                if (!window.YT) {
+                    const tag = document.createElement('script');
+                    tag.src = "https://www.youtube.com/iframe_api";
+                    document.head.appendChild(tag);
+                }
+
+                // 2. Cria o player
+                window.onYouTubeIframeAPIReady = () => {
+                    playerRef.current = new window.YT.Player('yt-player', {
+                        height: '0', width: '0',
+                        videoId: 'TNTnpHxvfaM',
+                        playerVars: { 'autoplay': 1, 'loop': 1, 'playlist': 'TNTnpHxvfaM', 'controls': 0, 'mute': 1 },
+                        events: {
+                            'onReady': (event) => {
+                                event.target.setVolume(volume);
+                                event.target.playVideo();
+                            }
+                        }
+                    });
+                };
+                if (window.YT && window.YT.Player) window.onYouTubeIframeAPIReady();
+            }, []);
+
+            const handleVolumeChange = (e) => {
+                const newVol = parseInt(e.target.value);
+                setVolume(newVol);
+                if (playerRef.current && playerRef.current.setVolume) {
+                    if (playerRef.current.isMuted && playerRef.current.isMuted()) playerRef.current.unMute();
+                    playerRef.current.setVolume(newVol);
+                }
+            };
+
+            return (
+                <div className="music-player-container">
+                    <span>Volume:</span>
+                    <input type="range" id="volumeSlider" className="volume-slider" min="0" max="100" value={volume} onChange={handleVolumeChange} aria-label="Volume da música" />
+                    <div id="yt-player" style={{ display: 'none' }}></div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [menuOpen, setMenuOpen] = useState(false);
+            const [progress, setProgress] = useState(0);
+            const [theme, setTheme] = useState('dark');
+            const [currentPage, setCurrentPage] = useState('home');
+            const [scrollTarget, setScrollTarget] = useState(null);
+            const [showDonation, setShowDonation] = useState(false); 
+
+            useEffect(() => {
+                if (theme === 'light') document.body.classList.add('light-mode');
+                else document.body.classList.remove('light-mode');
+            }, [theme]);
+
+            useEffect(() => {
+                const timer = setTimeout(() => { setShowDonation(true); }, 3000);
+                return () => clearTimeout(timer);
+            }, []);
+
+            useEffect(() => {
+                const handleScroll = () => {
+                    const scrollTop = window.scrollY;
+                    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                    const scrollPercent = (scrollTop / docHeight) * 100;
+                    setProgress(scrollPercent);
+                };
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+                }, { threshold: 0.1 });
+                const timer = setTimeout(() => { document.querySelectorAll('.reveal').forEach(el => observer.observe(el)); }, 100);
+                window.addEventListener('scroll', handleScroll);
+                return () => { clearTimeout(timer); window.removeEventListener('scroll', handleScroll); observer.disconnect(); };
+            }, [currentPage]);
+
+            useEffect(() => {
+                if (currentPage === 'home' && scrollTarget) {
+                    const section = document.getElementById(scrollTarget);
+                    if (section) { setTimeout(() => { section.scrollIntoView({ behavior: 'smooth' }); }, 200); }
+                    setScrollTarget(null);
+                } else if (currentPage !== 'home') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }, [currentPage, scrollTarget]);
+
+            const toggleMenu = () => setMenuOpen(!menuOpen);
+            const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+            const navigateTo = (page, sectionId = null) => {
+                setMenuOpen(false);
+                if (page === 'home' && sectionId) setScrollTarget(sectionId);
+                setCurrentPage(page);
+            };
+
+            const projectsData = [
+                { icon: <ProfileIcon src="https://images.weserv.nl/?url=i.ibb.co/MkXVsL84/imagem-2026-07-27-201843585.png" letter="I" />, title: "INCLUA", description: "Projeto voltado para a promoção da inclusão social e da cidadania. Fortalece a inclusão, combate desigualdades e atua como ponte entre comunidades periféricas/tradicionais e políticas públicas.", igLink: "https://www.instagram.com/inclua_luabranca/", images: [ "https://images.weserv.nl/?url=i.ibb.co/1fcRKMV7/C772-AF38-52-E6-4825-901-B-1-D7-C0-C6-D048-C.png", "https://images.weserv.nl/?url=i.ibb.co/x83rMXDz/303-B13-AE-2525-438-D-9-DB3-45-B5-E449-D380.png", "https://images.weserv.nl/?url=i.ibb.co/rGG6FSy6/D9419735-CE5-E-4598-BE80-62-E5-BA770-A63.png" ] },
+                { icon: <ProfileIcon src="https://images.weserv.nl/?url=i.ibb.co/G4RbXT60/imagem-2026-07-27-201836130.png" letter="A" />, title: "AFUANA", description: "Vivências LGBTI+ de Matriz Africana. Educação em direitos humanos, combate à LGBTfobia e ao racismo religioso. Cria espaços seguros para pessoas LGBTQIA+ dentro das tradições afro-brasileiras.", igLink: "https://www.instagram.com/afuana_lgbti/", images: [ "https://images.weserv.nl/?url=i.ibb.co/d473SMtm/D5-F050-EE-1-AB7-47-A7-9934-A0-FC4-CD1-C25-F.png", "https://images.weserv.nl/?url=i.ibb.co/PZ3CQrVk/4912111-A-CB3-E-41-CA-BCB3-AE71-FAF999-BA.png", "https://images.weserv.nl/?url=i.ibb.co/XxyYt7Tc/B1-D08-B34-B506-48-C9-9997-45333-D3-BAE38.png" ] },
+                { icon: <ProfileIcon src="https://images.weserv.nl/?url=i.ibb.co/3mbbF50g/imagem-2026-07-27-201829280.png" letter="S" />, title: "Sambadeiras de Roda", description: "Iniciativa de valorização da cultura afro-brasileira pelo samba tradicional. Preserva tradições, fortalece o protagonismo feminino e atua como ferramenta de educação patrimonial e identidade negra.", igLink: "https://www.instagram.com/sambadeirasderoda/", images: [ "https://images.weserv.nl/?url=i.ibb.co/5XSLqK7j/B2-CB4-F89-86-AD-43-B7-8-A96-C966-C6-A12-BD7.png", "https://images.weserv.nl/?url=i.ibb.co/1YQ6sddw/C951-A421-B584-4866-A56-B-B8-CCA9237748.png", "https://images.weserv.nl/?url=i.ibb.co/spKTJRL4/1-CD65040-2130-4-F84-B7-F2-8-BBA44-E04-C5-C.png" ] },
+                { icon: <ProfileIcon src="https://images.weserv.nl/?url=i.ibb.co/Z1ps36LY/imagem-2026-07-27-201850035.png" letter="K" />, title: "KAFUA", description: "Projeto permanente vinculado ao coletivo, focado em fortalecimento comunitário, cultura afro-brasileira, formação social e teatro de terreiro. Valoriza as tradições dos povos de terreiro.", igLink: "https://www.instagram.com/kafuateatrodeterreiro/", images: [ "https://images.weserv.nl/?url=i.ibb.co/cc1KSLNX/74786142-61-E8-427-B-A867-DBDD3-E1-D1583.png", "https://images.weserv.nl/?url=i.ibb.co/Fkhn1mZ5/27-D49-CA2-92-D1-49-B4-A5-ED-99-BBDD961-CA6.png" ] },
+                { icon: <ProfileIcon src="https://images.weserv.nl/?url=i.ibb.co/jPLZxFJL/imagem-2026-07-27-201818249.png" letter="M" />, title: "Maracatu do Boiadeiro", description: "O Maracatu do Boiadeiro Boi Brilhante resgata e valoriza a tradição cultural do maracatu, unindo a força da cultura afro-brasileira com a figura do vaqueiro nordestino. Promove a arte, a música e o pertencimento comunitário.", igLink: "https://www.instagram.com/maracatudoboiadeiro/", credits: "Fotos: @seven_type_beat.wav e @kilendele_", images: [ "https://images.weserv.nl/?url=i.ibb.co/xK3nwpZS/86-DC1175-6-A0-A-40-C0-8-A98-78323-F864647.png", "https://images.weserv.nl/?url=i.ibb.co/TMnS2P5Y/D5760-ED7-9447-40-D0-8917-F8-C68-E40330-D.png", "https://images.weserv.nl/?url=i.ibb.co/DfvTg06C/13-CDEEC0-27-B5-40-F9-B696-54003-F0-EEE40.png" ] }
+            ];
+
+            // Propostas baseadas no documento revisado
+            const propostasData = [
+                { icon: "🛐", title: "Comunidades Tradicionais de Terreiro", message: "Terreiro é patrimônio, é território, é política pública. Quem cuida do axé, cuida da cidade.", items: [ "Terreiro Tem Endereço: Regularização fundiária dos barracões e segurança de posse dos territórios tradicionais.", "Proteção e segurança dos templos: Linha orçamentária federal para proteção física e protocolo de resposta rápida a ataques.", "Chão Sagrado é Meio Ambiente: Preservação ambiental dos territórios e reconhecimento como áreas de relevância socioambiental.", "Marco Legal dos Terreiros na Prática: Apoio ao PL 1279/2022, garantindo inviolabilidade dos territórios." ] },
+                { icon: "✊🏾", title: "Juventude Negra", message: "Queremos nossos jovens vivos, na universidade e no trabalho! Não nas estatísticas de violência. Educação é a nossa arma contra o genocídio.", items: [ "Juventude Negra Viva no DF: Territorialização do PJNV com foco em redução da letalidade, saúde mental e primeiro emprego.", "Cursinho Popular é Política de Estado: Financiamento estável a cursinhos populares e pré-vestibulares comunitários.", "Permanecer para Formar: Ampliação da bolsa-permanência e auxílios para cotistas negros na UnB.", "Educação que Emancipa: Apoio à implementação efetiva da Lei 10.639/2003 com formação docente e material didático." ] },
+                { icon: "⚖️", title: "Combate ao Racismo", message: "Racismo estrutural tem endereço: é a fila do SUS, a escola sem a nossa história, a maternidade que falha com a mulher negra. Combater o racismo é qualificar o serviço público.", items: [ "Educação antirracista fiscalizada: Mecanismo federal de monitoramento e fiscalização da Lei 10.639/2003.", "Saúde Sem Racismo no DF: Implementação da PNSIPN e enfrentamento à mortalidade materna negra.", "Quesito Raça/Cor: Contar para Cuidar: Garantir o preenchimento do quesito raça/cor no SUS como base para políticas.", "Observatório das Leis Raciais: Mapeamento legislativo para monitorar PLs da agenda racial.", "Acessar Direitos e Superar o Racismo: Emendas para fortalecer serviços públicos nas RAs de maioria negra." ] },
+                { icon: "🏭", title: "Direitos Humanos e Trabalho", message: "Menos exploração, mais vida. Quem trabalha 6x1, quem cuida de um filho atípico, quem é 'PJ' à força, merece proteção do Estado. Isso é dignidade.", items: [ "Vida Além do Trabalho: Fim da Escala 6x1, defendendo redução de jornada sem redução salarial.", "Trabalho com Carteira, Não com CNPJ Forçado: Combate à pejotização fraudulenta e regulamentação do trabalho por aplicativos.", "Cuidar de Quem Cuida: Apoio a pessoas atípicas e mães atípicas com acompanhamento psicossocial no SUS.", "Trabalho Digno no DF: Geração de emprego formal e qualificação profissional nas RAs de maior desemprego." ] },
+                { icon: "🏳️‍🌈", title: "População LGBTI+", message: "Direito de existir, com harmonização técnica com a base de terreiro.", items: [ "SUS que Acolhe: Saúde integral LGBTI+ e ambulatórios trans, defendendo o PAES Pop Trans.", "Cidadania também é Trabalho Digno: Programa de empregabilidade trans (bolsa + EJA + intermediação).", "Contar Para Proteger: Produção de dados oficiais desagregados e efetivação da criminalização da LGBTfobia.", "Existir em Todo Território: Fomento à circulação e produção cultural LGBTI+ em todas as RAs, não só no Plano Piloto." ] }
+            ];
+
+            const renderContent = () => {
+                if (currentPage === 'home') {
+                    return (
+                        <>
+                            <section id="inicio" className="hero">
+                                <div className="hero-content">
+                                    <div className="hero-text">
+                                        <h2 className="font-name">PSOL-DF • 5001</h2>
+                                        <h1 className="font-name">Só o Lula não basta.<span className="name-part">Axé não se esconde, axé se elege.</span></h1>
+                                        <h3 className="font-name">Deputado Federal / DF</h3>
+                                        <p>Nossa ancestralidade é a base. O conhecimento técnico é o caminho para transformar o Distrito Federal. Unindo a força dos terreiros, a luta da juventude negra, os direitos da população LGBTI+ e a experiência em gestão pública para defender os trabalhadores do DF no Congresso Nacional.</p>
+                                        <div className="hero-buttons-group">
+                                            <a href="#participe" className="btn-main" onClick={(e) => { e.preventDefault(); navigateTo('participe'); }}>Quero fazer parte</a>
+                                            <a href="#propostas" className="btn-outline" onClick={(e) => { e.preventDefault(); navigateTo('home', 'propostas'); }}>Conheça as Propostas</a>
+                                        </div>
+                                    </div>
+                                    <div className="hero-visual">
+                                        <div className="photo-orbit-container">
+                                            <div className="orbit-ring ring-1"></div>
+                                            <div className="orbit-ring ring-2"></div> 
+                                            <div className="orbit-ring ring-3"></div>
+                                            <div className="buzio-star buzio-1"><SmallBuzioSVG /></div>
+                                            <div className="buzio-star buzio-2"><SmallBuzioSVG /></div>
+                                            <div className="buzio-star buzio-3"><SmallBuzioSVG /></div>
+                                            <div className="buzio-star buzio-4"><SmallBuzioSVG /></div>
+                                            <div className="buzio-star buzio-5"><SmallBuzioSVG /></div>
+                                            <div className="candidate-photo-wrapper">
+                                                <img src="https://z-cdn-media.chatglm.cn/files/1a692d7d-7d1b-4392-8e15-98e9ec59d9b6.png?auth_key=1885190149-1552ff87b01e4f989cc6315956a691f3-0-1517d7ae03ae1d7713a3699ae9099aef" alt="Adriano Fiúza" className="candidate-photo" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <a href="#sobre" className="scroll-down-indicator animate-bounce" onClick={(e) => { e.preventDefault(); navigateTo('home', 'sobre'); }} aria-label="Role para baixo"><span></span></a>
+                            </section>
+
+                            <section id="sobre" className="about">
+                                <div className="container">
+                                    <div className="reveal">
+                                        <h2 className="section-title font-name">Quem é Adriano Fiúza?</h2>
+                                        <h3 className="about-subtitle">Da força do terreiro à gestão pública do Distrito Federal</h3>
+                                        <div className="about-intro">
+                                            <p>Adriano Fiúza é sacerdote de terreiro, gestor público especializado em orçamento e políticas sociais e militante das causas populares no Distrito Federal. Conhece a realidade das Regiões Administrativas e combina a sensibilidade da acolhida ancestral com a firmeza da técnica para garantir que os direitos do povo cheguem aonde a periferia mais precisa.</p>
+                                            <p>Como gestor público, dedicou anos ao estudo e à aplicação prática do orçamento público, formulando e acompanhando políticas de assistência, saúde e desenvolvimento social. Sabe exatamente onde o recurso público se perde e como direcioná-lo para suprir as demandas históricas das periferias do DF.</p>
+                                        </div>
+                                    </div>
+                                    <div className="about-cards">
+                                        <div className="about-card reveal" style={{ transitionDelay: '0.1s' }}>
+                                            <div className="about-card-icon"><DiversityOrbitSVG /></div>
+                                            <h4>Ancestralidade &amp; Povos de Terreiro</h4>
+                                            <p>Defesa da liberdade religiosa, proteção jurídica aos terreiros e valorização do patrimônio cultural afro-brasileiro.</p>
+                                        </div>
+                                        <div className="about-card reveal" style={{ transitionDelay: '0.2s' }}>
+                                            <div className="about-card-icon"><AtabaqueSVG width="70" height="100" color="var(--accent-green)" /></div>
+                                            <h4>Trabalho Digno &amp; Fim da Escala 6x1</h4>
+                                            <p>Mobilização contra a exploração do trabalhador, valorização da juventude e geração de emprego no DF.</p>
+                                        </div>
+                                        <div className="about-card reveal" style={{ transitionDelay: '0.3s' }}>
+                                            <div className="about-card-icon"><BuziosSVG width="80" height="80" /></div>
+                                            <h4>Cidadania LGBTI+ &amp; Direitos Humanos</h4>
+                                            <p>Combate à LGBTfobia, inclusão social e fortalecimento de redes de acolhimento e proteção.</p>
+                                        </div>
+                                        <div className="about-card reveal" style={{ transitionDelay: '0.4s' }}>
+                                            <div className="about-card-icon"><DiversityOrbitSVG /></div>
+                                            <h4>Gestão Pública &amp; Saúde para as RAs</h4>
+                                            <p>Mais recursos e fiscalização rigorosa na aplicação do orçamento para Ceilândia, Planaltina, Paranoá e periferias.</p>
+                                        </div>
+                                        <div className="about-card reveal" style={{ transitionDelay: '0.5s' }}>
+                                            <div className="about-card-icon"><AtabaqueSVG width="70" height="100" color="var(--accent-green)" /></div>
+                                            <h4>Famílias Atípicas &amp; Inclusão</h4>
+                                            <p>Políticas públicas efetivas para mães atípicas, cuidadores e garantia de direitos para neurodivergentes. Ninguém fica para trás.</p>
+                                        </div>
+                                    </div>
+                                    <div className="about-mission reveal">
+                                        <p>Sua candidatura a Deputado Federal pelo PSOL nasce da certeza de que ocupar os espaços de decisão em Brasília é fundamental para defender a democracia, enfrentar as desigualdades e garantir que o axé e o conhecimento técnico caminhem juntos no parlamento.</p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section id="propostas" className="propostas">
+                                <div className="container">
+                                    <div className="reveal">
+                                        <h2 className="section-title font-name" style={{ color: 'var(--propostas-text)' }}>Propostas e Mandato</h2>
+                                        <p style={{ marginBottom: '40px', color: 'var(--propostas-text)' }}>Conheça os 5 eixos temáticos que sustentam a nossa luta por um Congresso progressista.</p>
+                                    </div>
+                                    <div className="accordion reveal" id="accordionPropostas">
+                                        {propostasData.map((eixo, idx) => (
+                                            <div className="accordion-item" key={idx}>
+                                                <h2 className="accordion-header">
+                                                    <button className={`accordion-button ${idx === 0 ? '' : 'collapsed'}`} type="button" data-bs-toggle="collapse" data-bs-target={`#collapse${idx}`} aria-expanded={idx === 0 ? "true" : "false"} aria-controls={`collapse${idx}`}>
+                                                        {eixo.icon} {eixo.title}
+                                                    </button>
+                                                </h2>
+                                                <div id={`collapse${idx}`} className={`accordion-collapse collapse ${idx === 0 ? 'show' : ''}`} data-bs-parent="#accordionPropostas">
+                                                    <div className="accordion-body">
+                                                        <p style={{ marginBottom: '15px', fontWeight: '600', color: 'var(--accent-yellow)' }}>"{eixo.message}"</p>
+                                                        <ul style={{ listStyleType: 'disc', paddingLeft: '20px' }}>
+                                                            {eixo.items.map((item, i) => <li key={i} style={{ marginBottom: '8px' }}>{item}</li>)}
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section id="cultura" className="cultura">
+                                <div className="container">
+                                    <div className="reveal">
+                                        <h2 className="section-title font-name" style={{ color: 'var(--accent-yellow)', display: 'block', textAlign: 'center' }}>Raízes e Identidade</h2>
+                                        <p style={{ maxWidth: '800px', margin: '0 auto', color: 'var(--text-secondary)' }}>A política de Adriano Fiúza é pintada com as cores da nossa terra e soa com o ritmo dos nossos tambores. Nossa identidade visual carrega o peso da história e a leveza da nossa cultura.</p>
+                                    </div>
+                                    <div className="cultura-elements reveal">
+                                        <div className="element-box"><AtabaqueSVG color="var(--text-primary)" /><span className="element-label">ATABAQUE BRASIS</span><p className="element-desc">O ritmo que une o povo e convoca a mudança.</p></div>
+                                        <div className="element-box"><BuziosSVG /><span className="element-label">BÚZIOS</span><p className="element-desc">A sabedoria ancestral guiando o futuro.</p></div>
+                                        <div className="element-box">
+                                            <svg width="80" height="120" viewBox="0 0 80 120" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="0" width="4" height="120" fill="var(--accent-green)"/><path d="M14 10 L70 10 L60 35 L70 60 L14 60 Z" fill="var(--text-primary)"/></svg>
+                                            <span className="element-label">BANDEIRA DO TEMPO</span><p className="element-desc">O pavilhão que marca a nossa era de resistência.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <div className="final-banner-wrapper reveal">
+                                <img src="https://z-cdn-media.chatglm.cn/files/43d16044-063b-4640-b717-401e6c5f4ba1.png?auth_key=1884161663-f3fa4a0ca99548eda99eddb96784f190-0-e256a5bf6776e6f94589089984916495" alt="Banner Adriano Fiúza - Deputado Federal" className="final-banner-img" loading="lazy" />
+                            </div>
+                        </>
+                    );
+                } else if (currentPage === 'projetos-cultura') {
+                    return (
+                        <div className="sub-page">
+                            <div className="container">
+                                <a className="breadcrumb-back" onClick={() => navigateTo('home', 'inicio')}>← Voltar para o Início</a>
+                                <div className="sub-page-content reveal">
+                                    <h1 className="section-title font-name" style={{ color: 'var(--text-primary)' }}>Projetos e Cultura</h1>
+                                    <p>A cultura é a nossa identidade. Conheça os projetos apoiados e idealizados por Adriano Fiúza, que promovem a diversidade, a cultura afro-brasileira e a inclusão social, levando dignidade e novas perspectivas para milhares de pessoas. Passe o mouse sobre as imagens para ver mais.</p>
+                                    <div className="projects-grid">
+                                        {projectsData.map((proj, idx) => (<ProjectCard key={idx} {...proj} />))}
+                                    </div>
+                                    <h3 className="font-name" style={{ color: 'var(--accent-yellow)', marginTop: '40px', marginBottom: '10px' }}>Outras Iniciativas da Rede</h3>
+                                    <p style={{marginBottom: '10px'}}>Além dos projetos destacados, a rede atua em diversas frentes contínuas:</p>
+                                    <div className="other-projects-tags">
+                                        <span className="tag">Busca Folha</span>
+                                        <span className="tag">Maré Cheia</span>
+                                        <span className="tag">Tesouraria Comunitária</span>
+                                    </div>
+                                </div>
+                                <div className="sub-page-content reveal" style={{ borderLeftColor: 'var(--accent-green)' }}>
+                                    <h3 className="font-name" style={{ color: 'var(--accent-yellow)' }}>Impacto Social</h3>
+                                    <p>Em conjunto, os projetos desenvolvidos pelo Manzo Kalla Muisu apresentam objetivos convergentes:</p>
+                                    <ul style={{ listStyleType: 'circle', paddingLeft: '20px', color: 'var(--text-secondary)' }}>
+                                        <li>Promoção da inclusão social;</li>
+                                        <li>Combate ao racismo e à intolerância religiosa;</li>
+                                        <li>Defesa dos direitos humanos;</li>
+                                        <li>Fortalecimento da população negra;</li>
+                                        <li>Acolhimento da comunidade LGBTQIA+;</li>
+                                        <li>Preservação da cultura afro-brasileira;</li>
+                                        <li>Valorização dos povos tradicionais de terreiro;</li>
+                                        <li>Formação política e cidadã;</li>
+                                        <li>Produção artística e cultural;</li>
+                                        <li>Fortalecimento dos vínculos comunitários.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                } else if (currentPage === 'eixos') {
+                    return (
+                        <div className="sub-page">
+                            <div className="container">
+                                <a className="breadcrumb-back" onClick={() => navigateTo('home', 'inicio')}>← Voltar para o Início</a>
+                                <div className="sub-page-content reveal">
+                                    <h1 className="section-title font-name" style={{ color: 'var(--text-primary)' }}>Eixos de Luta</h1>
+                                    <p>Nossos eixos de atuação são as bandeiras que levaremos para a Câmara Federal. Eles guiam nosso mandato e nossa relação com o povo do Distrito Federal.</p>
+                                    <div style={{ marginTop: '30px' }}>
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '10px' }}>1. Ancestralidade &amp; Povos de Terreiro</h4>
+                                        <p>Defesa da liberdade religiosa, proteção jurídica aos terreiros e valorização do patrimônio cultural afro-brasileiro. O axé é política.</p>
+                                    </div>
+                                    <div style={{ marginTop: '30px' }}>
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '10px' }}>2. Trabalho Digno &amp; Fim da Escala 6x1</h4>
+                                        <p>Mobilização contra a exploração do trabalhador, valorização da juventude e geração de emprego no DF. Vamos acabar com a escala exaustiva.</p>
+                                    </div>
+                                    <div style={{ marginTop: '30px' }}>
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '10px' }}>3. Cidadania LGBTI+ &amp; Direitos Humanos</h4>
+                                        <p>Combate à LGBTfobia, inclusão social e fortalecimento de redes de acolhimento e proteção. Direitos iguais para todos.</p>
+                                    </div>
+                                    <div style={{ marginTop: '30px' }}>
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '10px' }}>4. Gestão Pública &amp; Saúde para as RAs</h4>
+                                        <p>Mais recursos e fiscalização rigorosa na aplicação do orçamento para Ceilândia, Planaltina, Paranoá e periferias. Quem vê o orçamento, vê o povo.</p>
+                                    </div>
+                                    <div style={{ marginTop: '30px' }}>
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '10px' }}>5. Famílias Atípicas &amp; Inclusão</h4>
+                                        <p>Políticas públicas efetivas para mães atípicas, cuidadores e garantia de direitos para neurodivergentes. Ninguém fica para trás.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                } else if (currentPage === 'participe') {
+                    return (
+                        <div className="sub-page">
+                            <div className="container">
+                                <a className="breadcrumb-back" onClick={() => navigateTo('home', 'inicio')}>← Voltar para o Início</a>
+                                <div className="sub-page-content reveal">
+                                    <h1 className="section-title font-name" style={{ color: 'var(--text-primary)' }}>Junte-se à Nossa Rede de Apoio!</h1>
+                                    <p>A renovação política do DF não se faz sozinho. Preencha o formulário abaixo para fazer parte da militância e voluntariado da campanha.</p>
+                                    <form onSubmit={(e) => e.preventDefault()} style={{ marginTop: '30px' }}>
+                                        <div className="form-group">
+                                            <label style={{ display: 'block', marginBottom: '5px', color: 'var(--text-secondary)' }}>Nome Completo</label>
+                                            <input type="text" className="form-control-custom" placeholder="Seu nome" />
+                                        </div>
+                                        <div className="form-group">
+                                            <label style={{ display: 'block', marginBottom: '5px', color: 'var(--text-secondary)' }}>WhatsApp</label>
+                                            <input type="text" className="form-control-custom" placeholder="(61) 99999-9999" />
+                                        </div>
+                                        <div className="form-group">
+                                            <label style={{ display: 'block', marginBottom: '5px', color: 'var(--text-secondary)' }}>Região Administrativa (RA)</label>
+                                            <input type="text" className="form-control-custom" placeholder="Sua RA" />
+                                        </div>
+                                        <div className="form-group">
+                                            <label style={{ display: 'block', marginBottom: '5px', color: 'var(--text-secondary)' }}>Área de Interesse</label>
+                                            <select className="form-control-custom">
+                                                <option>Comunicação</option>
+                                                <option>Mobilização de Rua</option>
+                                                <option>Eventos</option>
+                                                <option>Núcleo LGBTI+</option>
+                                                <option>Núcleo de Terreiro</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" className="btn-main">Quero Participar</button>
+                                    </form>
+                                    <a href="#" target="_blank" rel="noopener noreferrer" className="btn-outline" style={{ marginTop: '30px', display: 'inline-block' }}>Entrar no Grupo VIP de WhatsApp</a>
+                                    <div className="download-box">
+                                        <h4 className="font-name" style={{ color: 'var(--accent-yellow)', marginBottom: '15px' }}>Central de Downloads</h4>
+                                        <a href="#" className="download-item">📄 Santinho Digital</a>
+                                        <a href="#" className="download-item">📱 Adesivo para WhatsApp</a>
+                                        <a href="#" className="download-item">🖼️ Cartaz PDF</a>
+                                        <a href="#" className="download-item">📸 Fotos Oficiais</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                } else {
+                    return (
+                        <div className="sub-page">
+                            <div className="container">
+                                <a className="breadcrumb-back" onClick={() => navigateTo('home', 'inicio')}>← Voltar para o Início</a>
+                                <div className="sub-page-content reveal">
+                                    <h1 className="section-title font-name" style={{ color: 'var(--text-primary)' }}>Conteúdo em Construção</h1>
+                                    <p>Em breve, mais informações sobre nossas iniciativas.</p>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+            };
+
+            return (
+                <div>
+                    <div className="scroll-progress" style={{ width: `${progress}%` }}></div>
+                    <nav>
+                        <a className="logo font-name" onClick={() => navigateTo('home', 'inicio')}>
+                            ADRIANO <span>FIÚZA</span>
+                        </a>
+                        <button className="menu-toggle" onClick={toggleMenu}>☰</button>
+                        <ul className={menuOpen ? 'active' : ''}>
+                            <li><a onClick={() => navigateTo('home', 'inicio')}>Início</a></li>
+                            <li><a onClick={() => navigateTo('home', 'sobre')}>Quem Sou</a></li>
+                            <li><a onClick={() => navigateTo('home', 'propostas')}>Propostas</a></li>
+                            <li><a onClick={() => navigateTo('home', 'cultura')}>Raízes</a></li>
+                            <li><a onClick={() => navigateTo('participe')}>Participe</a></li>
+                            <li>
+                                <button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
+                                    {theme === 'dark' ? '☀️' : '🌙'}
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+
+                    {showDonation && (
+                        <div className="donation-popup">
+                            <button className="popup-close" onClick={() => setShowDonation(false)}>✕</button>
+                            <div className="popup-header">
+                                <img src="https://z-cdn-media.chatglm.cn/files/1a692d7d-7d1b-4392-8e15-98e9ec59d9b6.png?auth_key=1885190149-1552ff87b01e4f989cc6315956a691f3-0-1517d7ae03ae1d7713a3699ae9099aef" alt="Adriano Fiúza" className="popup-avatar" />
+                                <div className="popup-header-info">
+                                    <h4>Adriano Fiúza</h4>
+                                    <span>Online agora</span>
+                                </div>
+                            </div>
+                            <div className="popup-message">
+                                🌟 Faça uma doação para nossa campanha! Seu apoio leva o axé e a técnica para a Câmara Federal.
+                            </div>
+                            <a href="https://euapoio.vc/adrianofiuza" target="_blank" rel="noopener noreferrer" className="popup-btn">Quero Doar ❤️</a>
+                        </div>
+                    )}
+
+                    <MusicPlayer />
+
+                    {renderContent()}
+
+                    <footer>
+                        <div className="container">
+                            <a className="logo font-name" onClick={() => navigateTo('home', 'inicio')}>ADRIANO FIÚZA <span style={{fontSize: '1rem', display: 'block', color: 'var(--text-primary)'}}>5001 - PSOL-DF</span></a>
+                            <p>Candidato a Deputado Federal (PSOL-DF / Federação PSOL-REDE)</p>
+                            <div className="footer-links">
+                                <a href="https://instagram.com/adrianofiuzza" target="_blank" rel="noopener noreferrer">Instagram</a>
+                                <a href="#" target="_blank" rel="noopener noreferrer">TikTok</a>
+                                <a href="#" target="_blank" rel="noopener noreferrer">Twitter/X</a>
+                                <a href="#" target="_blank" rel="noopener noreferrer">YouTube</a>
+                                <a href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                            </div>
+                            <div className="footer-info">
+                                <p>© 2026 - Todos os direitos reservados. Equipe Adriano Fiuza</p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

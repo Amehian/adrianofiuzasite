@@ -15,8 +15,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Plus, Trash2, Edit, Loader2, Search, X, GripVertical } from 'lucide-react';
+import { Plus, Trash2, Edit, Loader2, X, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdminTheme } from '@/lib/admin-theme';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminSearchBar } from '@/components/admin/AdminSearchBar';
+import { AdminCard } from '@/components/admin/AdminCard';
 
 interface Proposal {
   id: string;
@@ -40,6 +44,7 @@ const emptyForm = {
 };
 
 export default function PropostasPage() {
+  const { cls } = useAdminTheme();
   const [items, setItems] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -202,46 +207,39 @@ export default function PropostasPage() {
 
   return (
     <div className="space-y-6 font-[family-name:var(--font-montserrat)]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white font-[family-name:var(--font-anton)] tracking-wide">
-            PROPOSTAS
-          </h2>
-          <p className="text-gray-400 text-sm">Gerencie as propostas políticas</p>
-        </div>
-        <Button
-          size="sm"
-          onClick={openNew}
-          className="bg-[#ff8608] hover:bg-[#e67600] text-white"
-        >
-          <Plus className="w-4 h-4 mr-1" /> Nova Proposta
-        </Button>
-      </div>
+      <AdminPageHeader
+        emoji="📋"
+        title="PROPOSTAS"
+        subtitle="Gerencie as propostas políticas"
+        action={
+          <Button
+            size="sm"
+            onClick={openNew}
+            className="bg-[#ff8608] hover:bg-[#e67600] text-white"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Nova Proposta
+          </Button>
+        }
+      />
 
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por título ou mensagem..."
-          className="pl-9 bg-[#1a1a1a] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
-        />
-      </div>
+      <AdminSearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar por título ou mensagem..."
+      />
 
       {/* List */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">
+        <p className={`text-center ${cls.emptyText} py-12`}>
           {search ? 'Nenhum resultado encontrado' : 'Nenhuma proposta ainda'}
         </p>
       ) : (
         <div className="space-y-2">
           {filtered.map((item) => (
-            <div
+            <AdminCard
               key={item.id}
-              className={`rounded-xl bg-[#111] border border-[#ff8608]/10 overflow-hidden ${
-                !item.isActive ? 'opacity-50' : ''
-              }`}
+              className={!item.isActive ? 'opacity-50' : ''}
             >
               <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0 space-y-1">
@@ -251,28 +249,28 @@ export default function PropostasPage() {
                         {item.icon}
                       </span>
                     )}
-                    <h3 className="text-sm font-semibold text-white truncate">
+                    <h3 className={`text-sm font-semibold ${cls.text} truncate`}>
                       {item.title || 'Sem título'}
                     </h3>
                     <Badge
                       variant="secondary"
-                      className="bg-[#ff8608]/15 text-[#ff8608] border-[#ff8608]/20 text-[10px]"
+                      className={`${cls.badge} text-[10px]`}
                     >
                       {item.items.length} {item.items.length === 1 ? 'item' : 'itens'}
                     </Badge>
                     {!item.isActive && (
                       <Badge
                         variant="secondary"
-                        className="bg-gray-700 text-gray-400 border-gray-600 text-[10px]"
+                        className={`${cls.badgeInactive} text-[10px]`}
                       >
                         Inativo
                       </Badge>
                     )}
                   </div>
                   {item.message && (
-                    <p className="text-xs text-gray-500 line-clamp-1">{item.message}</p>
+                    <p className={`text-xs ${cls.textMuted} line-clamp-1`}>{item.message}</p>
                   )}
-                  <span className="text-[10px] text-gray-600">
+                  <span className={`text-[10px] ${cls.textSecondary}`}>
                     Ordem: {item.order}
                   </span>
                 </div>
@@ -284,7 +282,7 @@ export default function PropostasPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
+                    className={`h-8 w-8 ${cls.textMuted} hover:${cls.text} ${cls.hover}`}
                     onClick={() => openEdit(item)}
                   >
                     <Edit className="w-4 h-4" />
@@ -304,19 +302,19 @@ export default function PropostasPage() {
                   </Button>
                 </div>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}
 
       {/* Edit/Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-2xl max-h-[90vh] overflow-y-auto`}>
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className={cls.text}>
               {editingItem ? 'Editar Proposta' : 'Nova Proposta'}
             </DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogDescription className={cls.textMuted}>
               {editingItem
                 ? 'Altere os dados da proposta abaixo.'
                 : 'Preencha os dados da nova proposta.'}
@@ -325,31 +323,31 @@ export default function PropostasPage() {
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-[80px_1fr] gap-4">
               <div className="space-y-1">
-                <Label className="text-sm font-medium text-gray-300">
+                <Label className={`text-sm font-medium ${cls.label}`}>
                   Ícone
                 </Label>
                 <Input
                   value={form.icon}
                   onChange={(e) => setForm({ ...form, icon: e.target.value })}
                   placeholder="🎓"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608] text-center text-lg"
+                  className={`${cls.input} text-center text-lg`}
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-sm font-medium text-gray-300">
+                <Label className={`text-sm font-medium ${cls.label}`}>
                   Título
                 </Label>
                 <Input
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="Título da proposta"
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className={cls.input}
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label className="text-sm font-medium text-gray-300">
+              <Label className={`text-sm font-medium ${cls.label}`}>
                 Mensagem / Frase
               </Label>
               <Textarea
@@ -357,33 +355,33 @@ export default function PropostasPage() {
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
                 rows={2}
                 placeholder="Frase de destaque da proposta..."
-                className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                className={cls.input}
               />
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium text-gray-300">
+                <Label className={`text-sm font-medium ${cls.label}`}>
                   Itens ({form.items.filter((i) => i.trim()).length})
                 </Label>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={addItemField}
-                  className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+                  className={cls.btnOutline}
                 >
                   <Plus className="w-3 h-3 mr-1" /> Item
                 </Button>
               </div>
               {form.items.map((item, idx) => (
                 <div key={idx} className="flex gap-2 items-start">
-                  <GripVertical className="w-4 h-4 text-gray-600 mt-2.5 flex-shrink-0" />
+                  <GripVertical className={`w-4 h-4 ${cls.textSecondary} mt-2.5 flex-shrink-0`} />
                   <Textarea
                     value={item}
                     onChange={(e) => updateItemField(idx, e.target.value)}
                     rows={2}
                     placeholder="Descrição do item da proposta..."
-                    className="flex-1 bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                    className={`flex-1 ${cls.input}`}
                   />
                   <Button
                     variant="ghost"
@@ -399,7 +397,7 @@ export default function PropostasPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label className="text-sm font-medium text-gray-300">
+                <Label className={`text-sm font-medium ${cls.label}`}>
                   Ordem
                 </Label>
                 <Input
@@ -408,7 +406,7 @@ export default function PropostasPage() {
                   onChange={(e) =>
                     setForm({ ...form, order: Number(e.target.value) })
                   }
-                  className="bg-[#111] border-gray-700 text-white placeholder:text-gray-500 focus:border-[#ff8608]"
+                  className={cls.input}
                 />
               </div>
               <div className="flex items-center gap-3 pt-6">
@@ -416,7 +414,7 @@ export default function PropostasPage() {
                   checked={form.isActive}
                   onCheckedChange={(v) => setForm({ ...form, isActive: v })}
                 />
-                <Label className="text-sm font-medium text-gray-300">
+                <Label className={`text-sm font-medium ${cls.label}`}>
                   Ativo
                 </Label>
               </div>
@@ -426,7 +424,7 @@ export default function PropostasPage() {
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className={cls.btnOutline}
             >
               Cancelar
             </Button>
@@ -444,10 +442,10 @@ export default function PropostasPage() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="bg-[#1a1a1a] border-gray-700 text-white max-w-sm">
+        <DialogContent className={`${cls.dialogBg} ${cls.dialogBorder} ${cls.text} max-w-sm`}>
           <DialogHeader>
-            <DialogTitle className="text-white">Confirmar exclusão</DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogTitle className={cls.text}>Confirmar exclusão</DialogTitle>
+            <DialogDescription className={cls.textMuted}>
               Tem certeza que deseja remover esta proposta? Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
@@ -455,7 +453,7 @@ export default function PropostasPage() {
             <Button
               variant="outline"
               onClick={() => setDeleteDialogOpen(false)}
-              className="border-gray-700 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
+              className={cls.btnOutline}
             >
               Cancelar
             </Button>
